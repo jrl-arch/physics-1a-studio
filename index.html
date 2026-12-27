@@ -1,0 +1,3173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Physics 1A Studio — PHY105 Study &amp; Quiz App</title>
+  <style>
+    /* =========================================================================
+       DESIGN TOKENS & BASE STYLES (100% OFFLINE — ZERO EXTERNAL DEPENDENCIES)
+       ========================================================================= */
+    :root {
+      --bg: #f4f7f5;
+      --surface: #ffffff;
+      --surface-alt: #f8faf9;
+      --border: #dce4df;
+      --border-strong: #c2cec7;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-soft: #64748b;
+
+      --da-50: #edf6f1;
+      --da-100: #d3eadf;
+      --da-200: #a7d5bf;
+      --da-600: #0b6b40;
+      --da-700: #075431;
+      --da-800: #044225;
+      --da-900: #022d19;
+
+      --l1-bg: #ecfdf5; --l1-text: #065f46; --l1-border: #a7f3d0;
+      --l2-bg: #eff6ff; --l2-text: #1e40af; --l2-border: #bfdbfe;
+      --l3-bg: #fdf2f8; --l3-text: #9d174d; --l3-border: #fbcfe8;
+
+      --ok-bg: #ecfdf5; --ok-text: #065f46; --ok-border: #6ee7b7;
+      --err-bg: #fef2f2; --err-text: #991b1b; --err-border: #fca5a5;
+      --warn-bg: #fffbeb; --warn-text: #92400e; --warn-border: #fcd34d;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.07);
+      --shadow-lg: 0 18px 40px rgba(15, 23, 42, 0.16);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input { font-family: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: 0.5; }
+
+    /* Global Error Recovery Banner */
+    #global-error-banner {
+      display: none;
+      background: #991b1b;
+      color: #ffffff;
+      padding: 10px 16px;
+      font-size: 0.85rem;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    #global-error-banner.visible { display: flex; }
+
+    /* Top Navigation Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+    .topbar-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 0 16px;
+      min-height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: none;
+      border: none;
+      padding: 6px 0;
+      text-align: left;
+    }
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--da-800);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.2;
+    }
+    .brand-sub {
+      font-size: 0.72rem;
+      color: var(--text-soft);
+    }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+      transition: background 0.15s, border-color 0.15s, transform 0.08s;
+      white-space: nowrap;
+    }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn-primary { background: var(--da-800); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--da-700); }
+    .btn-dark { background: #0f172a; color: #fff; }
+    .btn-dark:hover:not(:disabled) { background: #1e293b; }
+    .btn-soft { background: var(--da-50); color: var(--da-800); border-color: var(--da-200); }
+    .btn-soft:hover:not(:disabled) { background: var(--da-100); }
+    .btn-outline { background: var(--surface); color: var(--text); border-color: var(--border-strong); }
+    .btn-outline:hover:not(:disabled) { background: var(--surface-alt); }
+    .btn-ghost { background: transparent; color: var(--text-muted); }
+    .btn-ghost:hover:not(:disabled) { background: var(--surface-alt); color: var(--text); }
+    .btn-warn { background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn-border); }
+    .btn-warn:hover:not(:disabled) { background: #fef3c7; }
+    .btn-danger-ghost { background: transparent; color: var(--err-text); border-color: transparent; }
+    .btn-danger-ghost:hover:not(:disabled) { background: var(--err-bg); }
+    .btn-sm { padding: 6px 11px; font-size: 0.78rem; }
+    .btn-lg { padding: 12px 18px; font-size: 0.92rem; border-radius: var(--radius-md); }
+
+    /* Timer Pill */
+    .timer-pill {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      background: #f1f5f9;
+      border: 1px solid var(--border-strong);
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+    }
+    .timer-pill.visible { display: inline-flex; }
+    .timer-pill.low-time { background: var(--err-bg); border-color: var(--err-border); color: var(--err-text); }
+    .timer-text { font-family: var(--font-mono); font-weight: 700; font-size: 0.9rem; }
+
+    /* Status Dot */
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .dot-gray { background: #94a3b8; }
+    .dot-green { background: #10b981; }
+
+    /* Layout & Cards */
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    h1, h2, h3 { margin: 0; }
+    .section-title { font-size: 1.3rem; font-weight: 800; color: var(--text); }
+    .section-sub { font-size: 0.86rem; color: var(--text-soft); margin-top: 3px; }
+    .kicker {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-soft);
+    }
+
+    /* Grids */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 720px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .card { padding: 18px; }
+      .brand-sub { display: none; }
+    }
+
+    /* Selectable Tiles */
+    .tile {
+      text-align: left;
+      padding: 15px;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      transition: border-color 0.15s, background 0.15s;
+      width: 100%;
+    }
+    .tile:hover { border-color: var(--border-strong); }
+    .tile.active { border-color: var(--da-700); background: var(--da-50); }
+    .checkbox-box {
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      border: 2px solid var(--border-strong);
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: #fff;
+    }
+    .tile.active .checkbox-box { background: var(--da-700); border-color: var(--da-700); }
+
+    /* Mode Launch Cards */
+    .mode-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 18px 20px;
+      border-radius: var(--radius-md);
+      text-align: left;
+      width: 100%;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .mode-btn-primary { background: var(--da-800); color: #fff; border: 2px solid var(--da-800); }
+    .mode-btn-primary:hover { background: var(--da-700); border-color: var(--da-700); }
+    .mode-btn-secondary { background: #fff; color: var(--text); border: 2px solid var(--border-strong); }
+    .mode-btn-secondary:hover { border-color: var(--da-600); background: var(--surface-alt); }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+    .badge-kinematics { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+    .badge-forces { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+    .badge-energy { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+    .badge-em { background: #f5f3ff; color: #6d28d9; border-color: #ddd6fe; }
+
+    .badge-foundational { background: var(--l1-bg); color: var(--l1-text); border-color: var(--l1-border); }
+    .badge-standard { background: var(--l2-bg); color: var(--l2-text); border-color: var(--l2-border); }
+    .badge-challenge { background: var(--l3-bg); color: var(--l3-text); border-color: var(--l3-border); }
+
+    .badge-ok { background: var(--ok-bg); color: var(--ok-text); border-color: var(--ok-border); }
+    .badge-err { background: var(--err-bg); color: var(--err-text); border-color: var(--err-border); }
+
+    /* Progress Bars */
+    .bar-track {
+      width: 100%;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+
+    /* Question Navigator */
+    .q-nav-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      margin-bottom: 16px;
+    }
+    .q-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .q-pill {
+      position: relative;
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: #fff;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .q-pill.answered { background: var(--da-50); border-color: var(--da-600); color: var(--da-900); }
+    .q-pill.current { background: var(--da-800); border-color: var(--da-800); color: #fff; font-weight: 800; }
+    .q-pill.flagged::after {
+      content: "";
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: #f59e0b;
+      border: 2px solid #fff;
+    }
+
+    /* Options & Inputs */
+    .opt-btn {
+      width: 100%;
+      text-align: left;
+      padding: 13px 15px;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+      font-size: 0.94rem;
+    }
+    .opt-btn:hover:not(:disabled) { border-color: var(--border-strong); background: var(--surface-alt); }
+    .opt-btn.selected { border-color: var(--da-700); background: var(--da-50); font-weight: 600; }
+    .opt-btn.correct { border-color: #059669; background: var(--ok-bg); color: var(--ok-text); font-weight: 600; }
+    .opt-btn.wrong { border-color: #dc2626; background: var(--err-bg); color: var(--err-text); }
+    .opt-letter {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .opt-btn.selected .opt-letter { background: var(--da-700); color: #fff; }
+    .opt-btn.correct .opt-letter { background: #059669; color: #fff; }
+    .opt-btn.wrong .opt-letter { background: #dc2626; color: #fff; }
+
+    .num-input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      max-width: 320px;
+    }
+    .text-input {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      border: 2px solid var(--border-strong);
+      font-size: 0.96rem;
+      font-family: var(--font-mono);
+      outline: none;
+    }
+    .text-input:focus { border-color: var(--da-700); }
+    .unit-tag {
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      background: #f1f5f9;
+      border: 1px solid var(--border-strong);
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .inline-err {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: var(--err-text);
+      background: var(--err-bg);
+      border: 1px solid var(--err-border);
+      padding: 7px 11px;
+      border-radius: var(--radius-sm);
+      max-width: 420px;
+    }
+
+    /* Step-by-Step Cards */
+    .steps-container {
+      margin-top: 14px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+    }
+    .step-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 13px;
+      margin-top: 8px;
+    }
+    .step-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: var(--da-800);
+      color: #fff;
+      font-size: 0.74rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .step-title { font-size: 0.84rem; font-weight: 700; color: var(--text); margin-bottom: 2px; }
+    .step-body { font-size: 0.83rem; color: var(--text-muted); line-height: 1.55; }
+
+    /* Banners */
+    .banner {
+      padding: 12px 15px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .banner-ok { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-text); }
+    .banner-warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-text); }
+    .banner-err { background: var(--err-bg); border-color: var(--err-border); color: var(--err-text); }
+    .banner-info { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+    .banner-neutral { background: var(--surface-alt); border-color: var(--border); color: var(--text-muted); }
+
+    /* SVG Wrapper */
+    .svg-box {
+      margin: 14px auto;
+      max-width: 400px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 6px;
+    }
+    .svg-box svg { display: block; width: 100%; height: auto; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-panel {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      width: 100%;
+      max-width: 760px;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-sm { max-width: 500px; }
+    .modal-head {
+      padding: 16px 22px;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .modal-body { padding: 20px 22px; overflow-y: auto; }
+    .modal-foot {
+      padding: 12px 22px;
+      background: var(--surface-alt);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+    .formula-list {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+    .formula-list li { margin-bottom: 5px; }
+  </style>
+</head>
+<body>
+
+  <!-- Global Error Recovery Banner -->
+  <div id="global-error-banner" role="alert">
+    <span id="global-error-text">An unexpected error occurred. Your saved progress is safe.</span>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-sm btn-outline" onclick="app.recoverFromError()">Return Home</button>
+      <button class="btn btn-sm btn-ghost" style="color:#fff;" onclick="app.dismissGlobalError()">Dismiss</button>
+    </div>
+  </div>
+
+  <!-- Top Navigation Bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button class="brand" onclick="app.confirmNavigateHome()" aria-label="Physics 1A Studio Home">
+        <div class="brand-badge">1A</div>
+        <div>
+          <div class="brand-title">Physics 1A Studio</div>
+          <div class="brand-sub">Deerfield Academy &middot; Grade 9 PHY105</div>
+        </div>
+      </button>
+
+      <div class="nav-actions">
+        <!-- Quiz Timer -->
+        <div id="nav-timer" class="timer-pill">
+          <span id="nav-timer-text" class="timer-text">30:00</span>
+          <button id="nav-pause-btn" class="btn btn-sm btn-outline" onclick="app.togglePause()">Pause</button>
+        </div>
+
+        <button class="btn btn-soft btn-sm" onclick="app.openModal('formula-modal')">Formulas</button>
+        <button class="btn btn-outline btn-sm" onclick="app.openDashboardModal()">Progress</button>
+        <button class="btn btn-outline btn-sm" onclick="app.openSyncModal()" title="Google Sheet Auto-Sync Settings">
+          <span id="nav-sync-dot" class="dot dot-gray"></span>
+          <span>Sync</span>
+        </button>
+        <button id="nav-home-btn" class="btn btn-ghost btn-sm" style="display:none;" onclick="app.confirmNavigateHome()">Home</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Application View -->
+  <main id="app-root"></main>
+
+  <!-- Formula & Constants Sheet Modal -->
+  <div id="formula-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="formula-title">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div>
+          <h2 id="formula-title" style="font-size:1.05rem;font-weight:800;">Physics 1A Formula &amp; Constants Sheet</h2>
+          <div style="font-size:0.78rem;color:var(--text-soft);">Standard reference equations for PHY105</div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="app.closeModal('formula-modal')" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="banner banner-ok" style="display:block;">
+          <div class="kicker" style="color:var(--da-800);margin-bottom:6px;">Constants &amp; Conversions</div>
+          <div class="grid-2" style="gap:6px;font-size:0.83rem;">
+            <div>Gravity: <strong>g = 9.8 m/s<sup>2</sup></strong></div>
+            <div>Coulomb's constant: <strong>k<sub>e</sub> = 8.99 &times; 10<sup>9</sup> N&middot;m<sup>2</sup>/C<sup>2</sup></strong></div>
+            <div>Speed: <strong>1 m/s = 3.6 km/h</strong></div>
+            <div>Prefixes: <strong>1 kW = 1000 W &nbsp;|&nbsp; 1 &mu;C = 10<sup>&minus;6</sup> C</strong></div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div style="border:1px solid var(--border);border-radius:12px;padding:14px;">
+            <strong style="font-size:0.9rem;">1. Kinematics</strong>
+            <ul class="formula-list">
+              <li>v<sub>avg</sub> = &Delta;x / &Delta;t</li>
+              <li>v<sub>f</sub> = v<sub>i</sub> + a&middot;t</li>
+              <li>&Delta;x = v<sub>i</sub>&middot;t + &frac12;a&middot;t<sup>2</sup></li>
+              <li>v<sub>f</sub><sup>2</sup> = v<sub>i</sub><sup>2</sup> + 2a&Delta;x</li>
+              <li>&Delta;x = &frac12;(v<sub>i</sub> + v<sub>f</sub>)&middot;t</li>
+              <li>v<sub>x</sub> = v<sub>0</sub>cos&theta;, v<sub>y0</sub> = v<sub>0</sub>sin&theta;</li>
+            </ul>
+          </div>
+          <div style="border:1px solid var(--border);border-radius:12px;padding:14px;">
+            <strong style="font-size:0.9rem;">2. Forces &amp; Dynamics</strong>
+            <ul class="formula-list">
+              <li>F<sub>net</sub> = &Sigma;F = m&middot;a</li>
+              <li>F<sub>g</sub> = m&middot;g</li>
+              <li>f<sub>k</sub> = &mu;<sub>k</sub>&middot;F<sub>N</sub>, f<sub>s,max</sub> = &mu;<sub>s</sub>&middot;F<sub>N</sub></li>
+              <li>Incline: F<sub>g,&parallel;</sub> = m&middot;g&middot;sin&theta;</li>
+              <li>Incline: F<sub>g,&perp;</sub> = m&middot;g&middot;cos&theta;</li>
+            </ul>
+          </div>
+          <div style="border:1px solid var(--border);border-radius:12px;padding:14px;">
+            <strong style="font-size:0.9rem;">3. Work, Energy &amp; Power</strong>
+            <ul class="formula-list">
+              <li>W = F&middot;d&middot;cos&theta;</li>
+              <li>KE = &frac12;m&middot;v<sup>2</sup></li>
+              <li>PE<sub>g</sub> = m&middot;g&middot;h</li>
+              <li>W<sub>net</sub> = &Delta;KE</li>
+              <li>E<sub>i</sub> + W<sub>nc</sub> = E<sub>f</sub></li>
+              <li>P = W / t = &Delta;E / t = F&middot;v</li>
+            </ul>
+          </div>
+          <div style="border:1px solid var(--border);border-radius:12px;padding:14px;">
+            <strong style="font-size:0.9rem;">4. Electricity &amp; Magnetism</strong>
+            <ul class="formula-list">
+              <li>F<sub>e</sub> = k<sub>e</sub>|q<sub>1</sub>q<sub>2</sub>| / r<sup>2</sup></li>
+              <li>V = I&middot;R</li>
+              <li>P = I&middot;V = I<sup>2</sup>R = V<sup>2</sup>/R</li>
+              <li>Series: R<sub>eq</sub> = R<sub>1</sub> + R<sub>2</sub> + ...</li>
+              <li>Parallel: 1/R<sub>eq</sub> = 1/R<sub>1</sub> + 1/R<sub>2</sub> + ...</li>
+              <li>F<sub>B</sub> = qvBsin&theta; &nbsp;|&nbsp; F<sub>B</sub> = ILBsin&theta;</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-primary" onclick="app.closeModal('formula-modal')">Close Reference</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Progress Dashboard Modal -->
+  <div id="dashboard-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="dash-title">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <div>
+          <h2 id="dash-title" style="font-size:1.05rem;font-weight:800;">Progress Dashboard</h2>
+          <div id="dash-storage-note" style="font-size:0.78rem;color:var(--text-soft);">Saved locally in this browser</div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="app.closeModal('dashboard-modal')" aria-label="Close">&times;</button>
+      </div>
+      <div id="dashboard-body" class="modal-body"></div>
+      <div class="modal-foot" style="justify-content:space-between;">
+        <button class="btn btn-danger-ghost btn-sm" onclick="app.confirmResetStats()">Reset All Stats</button>
+        <button class="btn btn-primary" onclick="app.closeModal('dashboard-modal')">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Google Sheet Sync Settings Modal -->
+  <div id="sync-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="sync-title">
+    <div class="modal-panel modal-sm">
+      <div class="modal-head">
+        <div>
+          <h2 id="sync-title" style="font-size:1.02rem;font-weight:800;">Google Sheet Sync Settings</h2>
+          <div style="font-size:0.76rem;color:var(--text-soft);">Auto-log 30-Minute Quiz results to your Google Sheet</div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="app.closeModal('sync-modal')" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="banner banner-neutral" style="margin-bottom:14px;">
+          <span class="kicker">Auto-Sync Status</span>
+          <span id="sync-status-pill" class="badge">Not Configured</span>
+        </div>
+        <label for="sync-url-input" style="display:block;font-size:0.8rem;font-weight:700;margin-bottom:6px;">
+          Google Apps Script Web App URL (must start with https://)
+        </label>
+        <input id="sync-url-input" type="url" class="text-input" placeholder="https://script.google.com/macros/s/.../exec" style="font-size:0.82rem;" />
+        <p style="font-size:0.76rem;color:var(--text-soft);margin:6px 0 12px;">
+          Saved in local storage (or pre-configured via <code>DEFAULT_WEBHOOK_URL</code> in this file).
+        </p>
+        <div id="sync-modal-feedback" style="display:none;margin-bottom:12px;"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <button id="sync-test-btn" class="btn btn-soft btn-sm" onclick="app.sendTestWebhook()">Send Test Row</button>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-danger-ghost btn-sm" onclick="app.clearWebhookUrl()">Clear</button>
+            <button class="btn btn-primary btn-sm" onclick="app.saveWebhookUrl()">Save URL</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Confirmation Dialog Modal (Never uses native alert/confirm) -->
+  <div id="dialog-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+    <div class="modal-panel modal-sm">
+      <div class="modal-head">
+        <h2 id="dialog-title" style="font-size:1.02rem;font-weight:800;">Confirm</h2>
+      </div>
+      <div class="modal-body">
+        <p id="dialog-message" style="margin:0;font-size:0.9rem;color:var(--text-muted);"></p>
+      </div>
+      <div class="modal-foot">
+        <button id="dialog-cancel-btn" class="btn btn-outline btn-sm">Cancel</button>
+        <button id="dialog-confirm-btn" class="btn btn-primary btn-sm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * GOOGLE SHEETS AUTO-SYNC WEBHOOK CONFIGURATION
+     * Paste your deployed Google Apps Script Web App /exec URL inside the
+     * quotes below before sharing this file with Eli so auto-sync works
+     * immediately with zero setup.
+     *************************************************************************/
+    const DEFAULT_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbzozipZf4huKP0cvSuIfyY5AkjJHmfSQ6NSxp28BjSVi28JQv7pGzlfryoYkj0Hvzbj6A/exec";
+    const STORAGE_STATS_KEY = "physics1a_studio_stats_v2";
+    const STORAGE_WEBHOOK_KEY = "physics1a_studio_webhook_v2";
+
+    /*************************************************************************
+     * DEFENSIVE UTILITIES: HTML ESCAPING, SAFE STORAGE, NUMERIC PARSER
+     *************************************************************************/
+    const escapeHtml = (str) => String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+
+    const safeStorage = (() => {
+      const mem = {};
+      let persistent = true;
+      try {
+        const testKey = "__p1a_test__";
+        window.localStorage.setItem(testKey, "1");
+        window.localStorage.removeItem(testKey);
+      } catch (e) {
+        persistent = false;
+      }
+      return {
+        isPersistent: () => persistent,
+        get(key) {
+          try {
+            if (persistent) return window.localStorage.getItem(key);
+          } catch (e) {
+            persistent = false;
+          }
+          return Object.prototype.hasOwnProperty.call(mem, key) ? mem[key] : null;
+        },
+        set(key, val) {
+          mem[key] = String(val);
+          try {
+            if (persistent) window.localStorage.setItem(key, String(val));
+          } catch (e) {
+            persistent = false;
+          }
+        },
+        remove(key) {
+          delete mem[key];
+          try {
+            if (persistent) window.localStorage.removeItem(key);
+          } catch (e) {
+            persistent = false;
+          }
+        }
+      };
+    })();
+
+    // Forgiving numeric parser: strips spaces/commas/trailing units, supports sci notation & negatives
+    function parseNumericInput(raw) {
+      if (raw === null || raw === undefined) return { ok: false, value: null, error: "Please enter a numerical value." };
+      const cleaned = String(raw).trim().replace(/,/g, "");
+      if (!cleaned) return { ok: false, value: null, error: "Please enter a numerical value." };
+      const match = cleaned.match(/^([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)(?:\s*[a-zA-Z°Ωμ/%²³·\-\/\^\s]*)?$/);
+      if (!match) {
+        return { ok: false, value: null, error: "Invalid number format. Example: 12.5, -4.2, or 1.5e-3" };
+      }
+      const num = Number(match[1]);
+      if (!Number.isFinite(num)) {
+        return { ok: false, value: null, error: "Value must be a finite number." };
+      }
+      return { ok: true, value: num, error: "" };
+    }
+
+    function isValidWebhookUrl(url) {
+      if (!url || typeof url !== "string") return false;
+      try {
+        const parsed = new URL(url.trim());
+        return parsed.protocol === "https:";
+      } catch (e) {
+        return false;
+      }
+    }
+
+    const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    const roundTo = (num, decimals = 2) => {
+      if (!Number.isFinite(num)) return 0;
+      const factor = Math.pow(10, decimals);
+      return Math.round((num + Number.EPSILON) * factor) / factor;
+    };
+    const shuffle = (arr) => {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    };
+    const formatTime = (sec) => {
+      const s = Math.max(0, Math.floor(Number(sec) || 0));
+      return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    };
+
+    /*************************************************************************
+     * CURRICULUM & DIFFICULTY METADATA
+     *************************************************************************/
+    const UNITS = [
+      { id: "kinematics", name: "Kinematics", short: "Kinematics", color: "#2563eb", desc: "Motion graphs, 1D/2D equations, free fall, and projectile motion." },
+      { id: "forces", name: "Forces & Dynamics", short: "Forces", color: "#d97706", desc: "Newton's laws, friction, inclined planes, tension, and connected systems." },
+      { id: "energy", name: "Work, Energy & Power", short: "Energy", color: "#059669", desc: "Work, KE/PE, conservation of energy, friction losses, and power." },
+      { id: "em", name: "Electricity & Magnetism", short: "E&M", color: "#7c3aed", desc: "Coulomb's law, Ohm's law, series/parallel/combo circuits, and magnetism." }
+    ];
+    const UNIT_MAP = Object.fromEntries(UNITS.map(u => [u.id, u]));
+
+    const DIFFICULTIES = [
+      { id: "foundational", label: "Foundational", level: "Level 1", color: "#059669", desc: "Core concepts, direct formulas, single-step calculations." },
+      { id: "standard", label: "Standard", level: "Level 2", color: "#2563eb", desc: "Multi-step algebra, unit conversions, inclines, circuits." },
+      { id: "challenge", label: "Challenge / Honors", level: "Level 3", color: "#be185d", desc: "Multi-concept synthesis & subtle conceptual traps." }
+    ];
+    const DIFF_MAP = Object.fromEntries(DIFFICULTIES.map(d => [d.id, d]));
+
+    /*************************************************************************
+     * INLINE SVG DIAGRAM GENERATORS
+     *************************************************************************/
+    const SVG = {
+      vtGraph(t1, vMax, t2) {
+        const w = 340, h = 185, pL = 46, pB = 32, pT = 18, pR = 22;
+        const pW = w - pL - pR, pH = h - pT - pB;
+        const x1 = pL + (t1 / t2) * pW, x2 = pL + pW, yT = pT + 12, yB = pT + pH;
+        return `<div class="svg-box"><svg viewBox="0 0 ${w} ${h}">
+          <line x1="${pL}" y1="${yT}" x2="${x2}" y2="${yT}" stroke="#cbd5e1" stroke-dasharray="4 3"/>
+          <line x1="${x1}" y1="${yT}" x2="${x1}" y2="${yB}" stroke="#cbd5e1" stroke-dasharray="4 3"/>
+          <polygon points="${pL},${yB} ${x1},${yT} ${x2},${yT} ${x2},${yB}" fill="#dbeafe" fill-opacity="0.6"/>
+          <line x1="${pL}" y1="${pT - 4}" x2="${pL}" y2="${yB}" stroke="#334155" stroke-width="2"/>
+          <line x1="${pL}" y1="${yB}" x2="${x2 + 8}" y2="${yB}" stroke="#334155" stroke-width="2"/>
+          <polyline points="${pL},${yB} ${x1},${yT} ${x2},${yT}" fill="none" stroke="#1d4ed8" stroke-width="3"/>
+          <circle cx="${x1}" cy="${yT}" r="4" fill="#1d4ed8"/><circle cx="${x2}" cy="${yT}" r="4" fill="#1d4ed8"/>
+          <text x="${pL - 7}" y="${yT + 4}" text-anchor="end" font-size="11" font-weight="700" fill="#0f172a">${vMax}</text>
+          <text x="${pL - 7}" y="${yB + 4}" text-anchor="end" font-size="11" fill="#475569">0</text>
+          <text x="${x1}" y="${yB + 15}" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">${t1}</text>
+          <text x="${x2}" y="${yB + 15}" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">${t2}</text>
+          <text x="${(pL + x2) / 2}" y="${h - 4}" text-anchor="middle" font-size="11" font-weight="600" fill="#334155">Time t (s)</text>
+          <text x="14" y="${(pT + yB) / 2}" text-anchor="middle" font-size="11" font-weight="600" fill="#334155" transform="rotate(-90 14 ${(pT + yB) / 2})">Velocity v (m/s)</text>
+        </svg></div>`;
+      },
+      inclinedPlane(mass, angle) {
+        return `<div class="svg-box"><svg viewBox="0 0 320 170">
+          <polygon points="36,142 272,142 272,44" fill="#e2e8f0" stroke="#475569" stroke-width="2"/>
+          <path d="M 86,142 A 50,50 0 0 0 81,123" fill="none" stroke="#b45309" stroke-width="2"/>
+          <text x="94" y="135" font-size="12" font-weight="700" fill="#b45309">&theta; = ${angle}&deg;</text>
+          <g transform="translate(156,92) rotate(-22.5)">
+            <rect x="-25" y="-28" width="50" height="28" rx="4" fill="#0b6b40" stroke="#022d19" stroke-width="2"/>
+            <text x="0" y="-10" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${mass} kg</text>
+          </g>
+          <line x1="152" y1="84" x2="152" y2="128" stroke="#dc2626" stroke-width="2.2"/>
+          <polygon points="148,124 156,124 152,132" fill="#dc2626"/>
+          <text x="160" y="124" font-size="11" font-weight="700" fill="#dc2626">F<tspan dy="3" font-size="8">g</tspan></text>
+        </svg></div>`;
+      },
+      fbdHorizontal(mass, fApp, fFric) {
+        return `<div class="svg-box"><svg viewBox="0 0 320 150">
+          <line x1="20" y1="115" x2="300" y2="115" stroke="#94a3b8" stroke-width="2"/>
+          <rect x="125" y="65" width="70" height="50" rx="5" fill="#0b6b40" stroke="#022d19" stroke-width="2"/>
+          <text x="160" y="95" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">${mass} kg</text>
+          <line x1="195" y1="90" x2="265" y2="90" stroke="#1d4ed8" stroke-width="3"/>
+          <polygon points="262,85 272,90 262,95" fill="#1d4ed8"/>
+          <text x="234" y="80" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4ed8">${fApp} N</text>
+          <line x1="125" y1="90" x2="65" y2="90" stroke="#dc2626" stroke-width="3"/>
+          <polygon points="68,85 58,90 68,95" fill="#dc2626"/>
+          <text x="92" y="80" text-anchor="middle" font-size="11" font-weight="700" fill="#dc2626">f = ${fFric} N</text>
+        </svg></div>`;
+      },
+      seriesCircuit(V, R1, R2) {
+        return `<div class="svg-box"><svg viewBox="0 0 320 160">
+          <rect x="65" y="34" width="190" height="92" fill="none" stroke="#334155" stroke-width="2.5"/>
+          <rect x="52" y="66" width="26" height="28" fill="#f8fafc"/>
+          <line x1="50" y1="73" x2="80" y2="73" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="57" y1="85" x2="73" y2="85" stroke="#0f172a" stroke-width="4"/>
+          <text x="44" y="83" text-anchor="end" font-size="12" font-weight="700" fill="#0f172a">${V} V</text>
+          <rect x="130" y="23" width="60" height="22" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+          <text x="160" y="38" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">R₁=${R1}&Omega;</text>
+          <rect x="244" y="52" width="22" height="56" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+          <text x="273" y="84" text-anchor="start" font-size="11" font-weight="700" fill="#92400e">R₂=${R2}&Omega;</text>
+        </svg></div>`;
+      },
+      parallelCircuit(V, R1, R2) {
+        return `<div class="svg-box"><svg viewBox="0 0 320 165">
+          <rect x="60" y="34" width="195" height="98" fill="none" stroke="#334155" stroke-width="2.5"/>
+          <line x1="165" y1="34" x2="165" y2="132" stroke="#334155" stroke-width="2.5"/>
+          <circle cx="165" cy="34" r="3.5" fill="#334155"/><circle cx="165" cy="132" r="3.5" fill="#334155"/>
+          <rect x="48" y="68" width="24" height="28" fill="#f8fafc"/>
+          <line x1="46" y1="75" x2="74" y2="75" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="53" y1="87" x2="67" y2="87" stroke="#0f172a" stroke-width="4"/>
+          <text x="41" y="85" text-anchor="end" font-size="12" font-weight="700" fill="#0f172a">${V} V</text>
+          <rect x="154" y="56" width="22" height="54" rx="4" fill="#ede9fe" stroke="#6d28d9" stroke-width="2"/>
+          <text x="148" y="87" text-anchor="end" font-size="11" font-weight="700" fill="#5b21b6">${R1}&Omega;</text>
+          <rect x="244" y="56" width="22" height="54" rx="4" fill="#ede9fe" stroke="#6d28d9" stroke-width="2"/>
+          <text x="272" y="87" text-anchor="start" font-size="11" font-weight="700" fill="#5b21b6">${R2}&Omega;</text>
+        </svg></div>`;
+      },
+      comboCircuit(V, Rs, Rp1, Rp2) {
+        return `<div class="svg-box"><svg viewBox="0 0 340 165">
+          <rect x="55" y="34" width="225" height="98" fill="none" stroke="#334155" stroke-width="2.5"/>
+          <line x1="195" y1="34" x2="195" y2="132" stroke="#334155" stroke-width="2.5"/>
+          <circle cx="195" cy="34" r="3.5" fill="#334155"/><circle cx="195" cy="132" r="3.5" fill="#334155"/>
+          <rect x="43" y="68" width="24" height="28" fill="#f8fafc"/>
+          <line x1="41" y1="75" x2="69" y2="75" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="48" y1="87" x2="62" y2="87" stroke="#0f172a" stroke-width="4"/>
+          <text x="36" y="85" text-anchor="end" font-size="12" font-weight="700" fill="#0f172a">${V}V</text>
+          <rect x="95" y="23" width="60" height="22" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+          <text x="125" y="38" text-anchor="middle" font-size="10.5" font-weight="700" fill="#92400e">R₁=${Rs}&Omega;</text>
+          <rect x="184" y="56" width="22" height="54" rx="4" fill="#ede9fe" stroke="#6d28d9" stroke-width="2"/>
+          <text x="178" y="87" text-anchor="end" font-size="10.5" font-weight="700" fill="#5b21b6">R₂=${Rp1}&Omega;</text>
+          <rect x="269" y="56" width="22" height="54" rx="4" fill="#ede9fe" stroke="#6d28d9" stroke-width="2"/>
+          <text x="296" y="87" text-anchor="start" font-size="10.5" font-weight="700" fill="#5b21b6">R₃=${Rp2}&Omega;</text>
+        </svg></div>`;
+      }
+    };
+
+    // Helper to build standard 7-step quantitative and 4-step conceptual arrays
+    const qSteps = (s1, s2, s3, s4, s5, s6, s7) => [
+      { title: "Identify Given Values & Unknown", body: s1 },
+      { title: "Unit Conversions", body: s2 },
+      { title: "Governing Physics Formula", body: s3 },
+      { title: "Step-by-Step Algebraic Rearrangement", body: s4 },
+      { title: "Substitute Values with Units", body: s5 },
+      { title: "Step-by-Step Arithmetic", body: s6 },
+      { title: "Final Answer & Unit Verification", body: s7 }
+    ];
+    const cSteps = (s1, s2, s3, s4) => [
+      { title: "Relevant Physics Principle / Law", body: s1 },
+      { title: "Step-by-Step Logical Breakdown", body: s2 },
+      { title: "Conclusion", body: s3 },
+      { title: "Elimination of Incorrect Options", body: s4 }
+    ];
+
+    /*************************************************************************
+     * 48 VERIFIED QUESTION TEMPLATES (12 PER UNIT: 4 L1, 4 L2, 4 L3)
+     *************************************************************************/
+    const QUESTION_TEMPLATES = [
+      /* ==================== UNIT 1: KINEMATICS (12) ==================== */
+      // L1: Foundational (4)
+      {
+        id: "kin-f1", unit: "kinematics", difficulty: "foundational", subtopic: "Constant Acceleration",
+        generate() {
+          const vi = randInt(3, 12), a = randInt(2, 6), t = randInt(3, 8);
+          const at = a * t, vf = vi + at;
+          return {
+            type: "numeric", unitLabel: "m/s", answer: roundTo(vf, 2),
+            prompt: `A sprinter moving at <strong>${vi} m/s</strong> accelerates uniformly at <strong>${a} m/s<sup>2</sup></strong> for <strong>${t} s</strong>. What is the sprinter's final velocity?`,
+            hint: `Use v<sub>f</sub> = v<sub>i</sub> + a&middot;t.`,
+            steps: qSteps(
+              `v<sub>i</sub> = <strong>${vi} m/s</strong>, a = <strong>${a} m/s<sup>2</sup></strong>, t = <strong>${t} s</strong>. Unknown: <strong>v<sub>f</sub> = ?</strong>`,
+              `All values are already in base SI units (m/s, m/s<sup>2</sup>, s); no conversion is needed.`,
+              `<strong>v<sub>f</sub> = v<sub>i</sub> + a&middot;t</strong>`,
+              `v<sub>f</sub> is already isolated on the left-hand side; no rearrangement is required.`,
+              `v<sub>f</sub> = (${vi} m/s) + (${a} m/s<sup>2</sup>)(${t} s)`,
+              `1. Multiply a &times; t: ${a} &times; ${t} = <strong>${at} m/s</strong><br>2. Add to v<sub>i</sub>: ${vi} + ${at} = <strong>${vf} m/s</strong>`,
+              `Unit check: (m/s<sup>2</sup>)&middot;(s) = m/s; m/s + m/s = <strong>m/s</strong>.<br>Final Answer: <strong>${roundTo(vf, 2)} m/s</strong>. Positive acceleration increases speed above ${vi} m/s.`
+            )
+          };
+        }
+      },
+      {
+        id: "kin-f2", unit: "kinematics", difficulty: "foundational", subtopic: "Motion Graphs (x vs. t)",
+        generate() {
+          return {
+            type: "mcq", correctIndex: 0,
+            prompt: `On a <strong>position-time (x vs. t)</strong> graph, what physical quantity is represented by the slope of the line, and what does a horizontal line indicate?`,
+            options: [
+              `Slope = velocity; horizontal line = object at rest`,
+              `Slope = acceleration; horizontal line = constant nonzero velocity`,
+              `Slope = displacement; horizontal line = constant acceleration`,
+              `Slope = velocity; horizontal line = constant nonzero acceleration`
+            ],
+            hint: `Slope = rise / run = &Delta;x / &Delta;t.`,
+            steps: cSteps(
+              `Average velocity is defined as <strong>v = &Delta;x / &Delta;t</strong>.`,
+              `1. Position x is on the vertical axis (rise) and time t is on the horizontal axis (run).<br>2. Slope = &Delta;x / &Delta;t = <strong>velocity</strong>.<br>3. A horizontal line has &Delta;x = 0, so slope = 0, meaning v = 0 m/s (at rest).`,
+              `Option A is correct: slope equals velocity and a horizontal line means the object is at rest.`,
+              `• B describes a v-t graph.<br>• C confuses slope with vertical coordinate change.<br>• D is wrong because constant acceleration is a curved parabola on an x-t graph.`
+            )
+          };
+        }
+      },
+      {
+        id: "kin-f3", unit: "kinematics", difficulty: "foundational", subtopic: "Distance vs. Displacement",
+        generate() {
+          return {
+            type: "mcq", correctIndex: 2,
+            prompt: `A runner completes exactly <strong>2 full laps</strong> around a circular 400 m track, finishing at the exact starting line. What are the runner's total distance traveled and total displacement?`,
+            options: [
+              `Distance = 800 m, Displacement = 800 m`,
+              `Distance = 400 m, Displacement = 0 m`,
+              `Distance = 800 m, Displacement = 0 m`,
+              `Distance = 0 m, Displacement = 800 m`
+            ],
+            hint: `Distance is total path length; displacement is x<sub>f</sub> &minus; x<sub>i</sub>.`,
+            steps: cSteps(
+              `<strong>Distance</strong> is total path length (scalar); <strong>displacement</strong> is &Delta;x = x<sub>f</sub> &minus; x<sub>i</sub> (vector).`,
+              `1. Two 400 m laps give Distance = 2 &times; 400 m = <strong>800 m</strong>.<br>2. Ending at the start means x<sub>f</sub> = x<sub>i</sub>, so &Delta;x = <strong>0 m</strong>.`,
+              `Option C is correct: Distance = 800 m and Displacement = 0 m.`,
+              `• A treats displacement as distance.<br>• B only counts 1 lap.<br>• D swaps distance and displacement.`
+            )
+          };
+        }
+      },
+      {
+        id: "kin-f4", unit: "kinematics", difficulty: "foundational", subtopic: "Displacement Formula",
+        generate() {
+          const vi = randInt(4, 12), a = randInt(2, 6), t = randInt(3, 7);
+          const t1 = vi * t, tSq = t * t, halfA = 0.5 * a, t2 = halfA * tSq, dx = t1 + t2;
+          return {
+            type: "numeric", unitLabel: "m", answer: roundTo(dx, 2),
+            prompt: `A cyclist moving at <strong>${vi} m/s</strong> accelerates uniformly at <strong>${a} m/s<sup>2</sup></strong> for <strong>${t} s</strong>. What is the cyclist's displacement?`,
+            hint: `Use &Delta;x = v<sub>i</sub>t + &frac12;at<sup>2</sup>.`,
+            steps: qSteps(
+              `v<sub>i</sub> = <strong>${vi} m/s</strong>, a = <strong>${a} m/s<sup>2</sup></strong>, t = <strong>${t} s</strong>. Unknown: <strong>&Delta;x = ?</strong>`,
+              `All values are in base SI units; no conversion is needed.`,
+              `<strong>&Delta;x = v<sub>i</sub>t + &frac12;at<sup>2</sup></strong>`,
+              `&Delta;x is already isolated on the left-hand side.`,
+              `&Delta;x = (${vi} m/s)(${t} s) + &frac12;(${a} m/s<sup>2</sup>)(${t} s)<sup>2</sup>`,
+              `1. First term: ${vi} &times; ${t} = <strong>${t1} m</strong><br>2. Square time: ${t}<sup>2</sup> = <strong>${tSq} s<sup>2</sup></strong><br>3. Second term: 0.5 &times; ${a} &times; ${tSq} = <strong>${t2} m</strong><br>4. Sum: ${t1} + ${t2} = <strong>${dx} m</strong>`,
+              `Unit check: (m/s)(s) + (m/s<sup>2</sup>)(s<sup>2</sup>) = <strong>m</strong>.<br>Final Answer: <strong>${roundTo(dx, 2)} m</strong>. Exceeds constant-speed distance (${t1} m), as expected.`
+            )
+          };
+        }
+      },
+      // L2: Standard (4)
+      {
+        id: "kin-s1", unit: "kinematics", difficulty: "standard", subtopic: "Velocity-Time Graph Area",
+        generate() {
+          const t1 = randInt(3, 6), t2 = t1 + randInt(3, 6), vMax = randInt(6, 16);
+          const dt2 = t2 - t1, tri = 0.5 * t1 * vMax, rect = dt2 * vMax, area = tri + rect;
+          return {
+            type: "numeric", unitLabel: "m", answer: roundTo(area, 2),
+            prompt: `The velocity-time graph below shows a cart's motion over <strong>${t2} s</strong>. Calculate the total displacement from t = 0 s to t = ${t2} s.`,
+            svg: SVG.vtGraph(t1, vMax, t2),
+            hint: `Displacement equals the total area under the v-t graph (triangle + rectangle).`,
+            steps: qSteps(
+              `Triangle: t<sub>1</sub> = <strong>${t1} s</strong>, v<sub>max</sub> = <strong>${vMax} m/s</strong>. Rectangle: t<sub>1</sub> = ${t1} s to t<sub>2</sub> = <strong>${t2} s</strong> at v<sub>max</sub> = ${vMax} m/s. Unknown: <strong>&Delta;x = ?</strong>`,
+              `Axes are already in s and m/s; no conversion is needed.`,
+              `<strong>&Delta;x = &frac12;(t<sub>1</sub>)(v<sub>max</sub>) + (t<sub>2</sub> &minus; t<sub>1</sub>)(v<sub>max</sub>)</strong>`,
+              `&Delta;x is already isolated.`,
+              `&Delta;x = &frac12;(${t1} s)(${vMax} m/s) + (${t2} s &minus; ${t1} s)(${vMax} m/s)`,
+              `1. Rectangle width: ${t2} &minus; ${t1} = <strong>${dt2} s</strong><br>2. Triangle area: 0.5 &times; ${t1} &times; ${vMax} = <strong>${tri} m</strong><br>3. Rectangle area: ${dt2} &times; ${vMax} = <strong>${rect} m</strong><br>4. Total: ${tri} + ${rect} = <strong>${area} m</strong>`,
+              `Unit check: (s)(m/s) = <strong>m</strong>.<br>Final Answer: <strong>${roundTo(area, 2)} m</strong>.`
+            )
+          };
+        }
+      },
+      {
+        id: "kin-s2", unit: "kinematics", difficulty: "standard", subtopic: "Braking with Unit Conversion",
+        generate() {
+          const vKmh = pick([54, 72, 90, 108]);
+          const vi = vKmh / 3.6;
+          const aMag = randInt(4, 8);
+          const viSq = vi * vi, twoA = 2 * aMag, dx = viSq / twoA;
+          return {
+            type: "numeric", unitLabel: "m", answer: roundTo(dx, 2),
+            prompt: `A car traveling at <strong>${vKmh} km/h</strong> brakes uniformly at <strong>${aMag} m/s<sup>2</sup></strong> until it stops. How far does it travel while braking?`,
+            hint: `First convert km/h to m/s by dividing by 3.6, then use v<sub>f</sub><sup>2</sup> = v<sub>i</sub><sup>2</sup> + 2a&Delta;x.`,
+            steps: qSteps(
+              `v<sub>i</sub> = <strong>${vKmh} km/h</strong>, v<sub>f</sub> = <strong>0 m/s</strong>, a = <strong>&minus;${aMag} m/s<sup>2</sup></strong>. Unknown: <strong>&Delta;x = ?</strong>`,
+              `Convert km/h to m/s: v<sub>i</sub> = ${vKmh} / 3.6 = <strong>${vi} m/s</strong>.`,
+              `<strong>v<sub>f</sub><sup>2</sup> = v<sub>i</sub><sup>2</sup> + 2a&Delta;x</strong>`,
+              `1. Subtract v<sub>i</sub><sup>2</sup>: v<sub>f</sub><sup>2</sup> &minus; v<sub>i</sub><sup>2</sup> = 2a&Delta;x<br>2. Divide by 2a: <strong>&Delta;x = (v<sub>f</sub><sup>2</sup> &minus; v<sub>i</sub><sup>2</sup>) / (2a)</strong>`,
+              `&Delta;x = [(0 m/s)<sup>2</sup> &minus; (${vi} m/s)<sup>2</sup>] / [2(&minus;${aMag} m/s<sup>2</sup>)]`,
+              `1. Numerator: 0 &minus; ${viSq} = <strong>&minus;${viSq} m<sup>2</sup>/s<sup>2</sup></strong><br>2. Denominator: 2 &times; (&minus;${aMag}) = <strong>&minus;${twoA} m/s<sup>2</sup></strong><br>3. Divide: (&minus;${viSq}) / (&minus;${twoA}) = <strong>${roundTo(dx, 4)} m</strong>`,
+              `Unit check: (m<sup>2</sup>/s<sup>2</sup>)/(m/s<sup>2</sup>) = <strong>m</strong>.<br>Final Answer: <strong>${roundTo(dx, 2)} m</strong>. Negatives cancel to give a positive forward braking distance.`
+            )
+          };
+        }
+      },
+      {
+        id: "kin-s3", unit: "kinematics", difficulty: "standard", subtopic: "Horizontal Projectile",
+        generate() {
+          const h = randInt(20, 50), vx = randInt(8, 20);
+          const twoH = 2 * h, ratio = twoH / 9.8, t = Math.sqrt(ratio), range = vx * t;
+          return {
+            type: "numeric", unitLabel: "m", answer: roundTo(range, 2),
+            prompt: `A ball rolls horizontally off a <strong>${h} m</strong> high cliff at <strong>${vx} m/s</strong>. How far from the base of the cliff does it land? (g = 9.8 m/s<sup>2</sup>)`,
+            hint: `Find fall time t from h = &frac12;gt<sup>2</sup>, then multiply by v<sub>x</sub>.`,
+            steps: qSteps(
+              `Vertical: &Delta;y = <strong>${h} m</strong>, v<sub>y0</sub> = <strong>0 m/s</strong>, g = <strong>9.8 m/s<sup>2</sup></strong>. Horizontal: v<sub>x</sub> = <strong>${vx} m/s</strong>. Unknown: <strong>&Delta;x = ?</strong>`,
+              `All values are in base SI units; no conversion is needed.`,
+              `Vertical: <strong>&Delta;y = &frac12;gt<sup>2</sup></strong> &nbsp;|&nbsp; Horizontal: <strong>&Delta;x = v<sub>x</sub>&middot;t</strong>`,
+              `1. Multiply by 2 and divide by g: t<sup>2</sup> = 2&Delta;y / g<br>2. Take square root: <strong>t = &radic;(2&Delta;y / g)</strong><br>3. Multiply by v<sub>x</sub>: <strong>&Delta;x = v<sub>x</sub>&middot;t</strong>`,
+              `t = &radic;[(2 &times; ${h} m) / (9.8 m/s<sup>2</sup>)], &Delta;x = (${vx} m/s) &times; t`,
+              `1. 2 &times; ${h} = ${twoH}; ${twoH} / 9.8 = ${roundTo(ratio, 4)} s<sup>2</sup><br>2. t = &radic;(${roundTo(ratio, 4)}) = <strong>${roundTo(t, 4)} s</strong><br>3. &Delta;x = ${vx} &times; ${roundTo(t, 4)} = <strong>${roundTo(range, 4)} m</strong>`,
+              `Unit check: (m/s)(s) = <strong>m</strong>.<br>Final Answer: <strong>${roundTo(range, 2)} m</strong>.`
+            )
+          };
+        }
+      },
+      {
+        id: "kin-s4", unit: "kinematics", difficulty: "standard", subtopic: "Projectile Peak (Conceptual)",
+        generate() {
+          return {
+            type: "mcq", correctIndex: 1,
+            prompt: `A soccer ball is kicked at 40&deg; above level ground. Neglecting air resistance, what are its <strong>vertical velocity (v<sub>y</sub>)</strong> and <strong>vertical acceleration (a<sub>y</sub>)</strong> at the exact peak?`,
+            options: [
+              `v<sub>y</sub> = 0 m/s and a<sub>y</sub> = 0 m/s<sup>2</sup>`,
+              `v<sub>y</sub> = 0 m/s and a<sub>y</sub> = &minus;9.8 m/s<sup>2</sup>`,
+              `v<sub>y</sub> = maximum and a<sub>y</sub> = &minus;9.8 m/s<sup>2</sup>`,
+              `v<sub>y</sub> = 0 m/s and a<sub>y</sub> = +9.8 m/s<sup>2</sup>`
+            ],
+            hint: `Does gravity turn off at the top of the arc?`,
+            steps: cSteps(
+              `In ideal projectile motion, gravity acts continuously downward with <strong>a<sub>y</sub> = &minus;9.8 m/s<sup>2</sup></strong>.`,
+              `1. At the turning point (peak), vertical motion reverses from upward to downward, so momentarily <strong>v<sub>y</sub> = 0 m/s</strong>.<br>2. Gravity never turns off, so <strong>a<sub>y</sub> = &minus;9.8 m/s<sup>2</sup></strong>.`,
+              `Option B is correct: v<sub>y</sub> = 0 m/s and a<sub>y</sub> = &minus;9.8 m/s<sup>2</sup>.`,
+              `• A wrongly assumes zero velocity means zero acceleration.<br>• C is wrong because v<sub>y</sub> is zero, not maximum.<br>• D has the wrong sign for downward gravity.`
+            )
+          };
+        }
+      },
+      // L3: Challenge / Honors (4)
+      {
+        id: "kin-c1", unit: "kinematics", difficulty: "challenge", subtopic: "Two-Stage Acceleration & Braking",
+        generate() {
+          const a1 = randInt(2, 5), t1 = randInt(4, 7), a2 = randInt(3, 6);
+          const vPeak = a1 * t1;
+          const d1 = 0.5 * a1 * t1 * t1;
+          const d2 = (vPeak * vPeak) / (2 * a2);
+          const dTot = d1 + d2;
+          return {
+            type: "numeric", unitLabel: "m", answer: roundTo(dTot, 2),
+            prompt: `A train starts from rest, accelerates uniformly at <strong>${a1} m/s<sup>2</sup></strong> for <strong>${t1} s</strong>, and then immediately brakes uniformly at <strong>${a2} m/s<sup>2</sup></strong> until it stops. What is the <strong>total distance</strong> traveled?`,
+            hint: `Split into Stage 1 (find d<sub>1</sub> and peak speed v<sub>peak</sub>) and Stage 2 (find braking distance d<sub>2</sub>), then add d<sub>1</sub> + d<sub>2</sub>.`,
+            steps: qSteps(
+              `Stage 1: v<sub>0</sub> = 0, a<sub>1</sub> = <strong>${a1} m/s<sup>2</sup></strong>, t<sub>1</sub> = <strong>${t1} s</strong>.<br>Stage 2: v<sub>i2</sub> = v<sub>peak</sub>, v<sub>f2</sub> = 0, a<sub>2</sub> = <strong>&minus;${a2} m/s<sup>2</sup></strong>. Unknown: <strong>d<sub>total</sub> = d<sub>1</sub> + d<sub>2</sub> = ?</strong>`,
+              `All values are in base SI units; no conversion is needed.`,
+              `Stage 1: <strong>v<sub>peak</sub> = a<sub>1</sub>t<sub>1</sub></strong>, <strong>d<sub>1</sub> = &frac12;a<sub>1</sub>t<sub>1</sub><sup>2</sup></strong>.<br>Stage 2: <strong>v<sub>f2</sub><sup>2</sup> = v<sub>peak</sub><sup>2</sup> + 2a<sub>2</sub>d<sub>2</sub></strong>.`,
+              `Isolate d<sub>2</sub>: <strong>d<sub>2</sub> = (0 &minus; v<sub>peak</sub><sup>2</sup>) / (2a<sub>2</sub>) = &minus;v<sub>peak</sub><sup>2</sup> / (2a<sub>2</sub>)</strong>. Total: <strong>d<sub>total</sub> = d<sub>1</sub> + d<sub>2</sub></strong>.`,
+              `v<sub>peak</sub> = (${a1})(${t1}); d<sub>1</sub> = &frac12;(${a1})(${t1})<sup>2</sup>; d<sub>2</sub> = &minus;(v<sub>peak</sub>)<sup>2</sup> / [2(&minus;${a2})]`,
+              `1. Peak speed: v<sub>peak</sub> = ${a1} &times; ${t1} = <strong>${vPeak} m/s</strong><br>2. Stage 1 distance: d<sub>1</sub> = 0.5 &times; ${a1} &times; ${t1 * t1} = <strong>${d1} m</strong><br>3. Stage 2 distance: d<sub>2</sub> = (${vPeak * vPeak}) / (${2 * a2}) = <strong>${roundTo(d2, 4)} m</strong><br>4. Total: ${d1} + ${roundTo(d2, 4)} = <strong>${roundTo(dTot, 4)} m</strong>`,
+              `Unit check: m + m = <strong>m</strong>.<br>Final Answer: <strong>${roundTo(dTot, 2)} m</strong>.`
+            )
+          };
+        }
+      },
+      {
+        id: "kin-c2", unit: "kinematics", difficulty: "challenge", subtopic: "Angled Projectile Range",
+        generate() {
+          const v0 = randInt(16, 30), angle = pick([30, 45, 60]);
+          const rad = (angle * Math.PI) / 180;
+          const vx = v0 * Math.cos(rad), vy0 = v0 * Math.sin(rad);
+          const tFlight = (2 * vy0) / 9.8;
+          const R = vx * tFlight;
+          return {
+            type: "numeric", unitLabel: "m", answer: roundTo(R, 2),
+            prompt: `A golf ball is launched from level ground at <strong>${v0} m/s</strong> at <strong>${angle}&deg;</strong> above the horizontal. Neglecting air resistance, what is its horizontal range when it returns to ground level? (g = 9.8 m/s<sup>2</sup>)`,
+            hint: `Resolve v<sub>x</sub> = v<sub>0</sub>cos&theta; and v<sub>y0</sub> = v<sub>0</sub>sin&theta;. Find total flight time t = 2v<sub>y0</sub>/g, then Range = v<sub>x</sub>&middot;t.`,
+            steps: qSteps(
+              `v<sub>0</sub> = <strong>${v0} m/s</strong>, &theta; = <strong>${angle}&deg;</strong>, &Delta;y = <strong>0 m</strong>, g = <strong>9.8 m/s<sup>2</sup></strong>. Unknown: Range <strong>R = ?</strong>`,
+              `All values are in base SI units and degrees; no conversion is needed.`,
+              `<strong>v<sub>x</sub> = v<sub>0</sub>cos&theta;</strong>, <strong>v<sub>y0</sub> = v<sub>0</sub>sin&theta;</strong>, <strong>&Delta;y = v<sub>y0</sub>t &minus; &frac12;gt<sup>2</sup></strong>, <strong>R = v<sub>x</sub>t</strong>.`,
+              `Set &Delta;y = 0: t(v<sub>y0</sub> &minus; &frac12;gt) = 0 &rarr; <strong>t = 2v<sub>y0</sub> / g</strong>. Then <strong>R = v<sub>x</sub> &middot; t</strong>.`,
+              `v<sub>x</sub> = ${v0}cos(${angle}&deg;), v<sub>y0</sub> = ${v0}sin(${angle}&deg;), t = 2v<sub>y0</sub> / 9.8`,
+              `1. v<sub>x</sub> = ${v0} &times; ${roundTo(Math.cos(rad), 4)} = <strong>${roundTo(vx, 4)} m/s</strong><br>2. v<sub>y0</sub> = ${v0} &times; ${roundTo(Math.sin(rad), 4)} = <strong>${roundTo(vy0, 4)} m/s</strong><br>3. t = (2 &times; ${roundTo(vy0, 4)}) / 9.8 = <strong>${roundTo(tFlight, 4)} s</strong><br>4. R = ${roundTo(vx, 4)} &times; ${roundTo(tFlight, 4)} = <strong>${roundTo(R, 4)} m</strong>`,
+              `Unit check: (m/s)(s) = <strong>m</strong>.<br>Final Answer: <strong>${roundTo(R, 2)} m</strong>.`
+            )
+          };
+        }
+      },
+      {
+        id: "kin-c3", unit: "kinematics", difficulty: "challenge", subtopic: "Catch-Up / Pursuit Problem",
+        generate() {
+          const vSpeeder = pick([16, 20, 24, 28]);
+          const aPolice = pick([4, 5, 8]);
+          const tCatch = (2 * vSpeeder) / aPolice;
+          const dist = vSpeeder * tCatch;
+          return {
+            type: "numeric", unitLabel: "m", answer: roundTo(dist, 2),
+            prompt: `A speeder passes a stationary police car at a constant <strong>${vSpeeder} m/s</strong>. At that exact instant, the police car starts from rest and accelerates uniformly at <strong>${aPolice} m/s<sup>2</sup></strong>. How far from the starting point does the police car catch the speeder?`,
+            hint: `Set x<sub>speeder</sub> = x<sub>police</sub> (v&middot;t = &frac12;at<sup>2</sup>) to find t, then compute x = v&middot;t.`,
+            steps: qSteps(
+              `Speeder: v = <strong>${vSpeeder} m/s</strong> (constant). Police: v<sub>i</sub> = 0, a = <strong>${aPolice} m/s<sup>2</sup></strong>. Unknown: Catch-up distance <strong>x = ?</strong>`,
+              `All values are in base SI units; no conversion is needed.`,
+              `Speeder: <strong>x = v&middot;t</strong>. Police: <strong>x = &frac12;a&middot;t<sup>2</sup></strong>.`,
+              `1. Set positions equal: v&middot;t = &frac12;at<sup>2</sup><br>2. Divide by t (t &gt; 0): v = &frac12;at<br>3. Solve for t: <strong>t = 2v / a</strong><br>4. Substitute into x = v&middot;t.`,
+              `t = 2(${vSpeeder} m/s) / (${aPolice} m/s<sup>2</sup>); x = (${vSpeeder} m/s) &times; t`,
+              `1. t = ${2 * vSpeeder} / ${aPolice} = <strong>${roundTo(tCatch, 4)} s</strong><br>2. x = ${vSpeeder} &times; ${roundTo(tCatch, 4)} = <strong>${roundTo(dist, 4)} m</strong>`,
+              `Unit check: (m/s)/(m/s<sup>2</sup>) = s; (m/s)(s) = <strong>m</strong>.<br>Final Answer: <strong>${roundTo(dist, 2)} m</strong>.`
+            )
+          };
+        }
+      },
+      {
+        id: "kin-c4", unit: "kinematics", difficulty: "challenge", subtopic: "Acceleration vs. Velocity Trap",
+        generate() {
+          return {
+            type: "mcq", correctIndex: 2,
+            prompt: `A cart moves along a straight track with a <strong>negative velocity (v &lt; 0)</strong> and a <strong>negative acceleration (a &lt; 0)</strong>. Which statement accurately describes the cart's motion?`,
+            options: [
+              `The cart is moving in the negative direction and slowing down`,
+              `The cart is moving in the positive direction and slowing down`,
+              `The cart is moving in the negative direction and speeding up`,
+              `The cart is moving at constant speed in the negative direction`
+            ],
+            hint: `An object speeds up whenever velocity and acceleration have the SAME sign.`,
+            steps: cSteps(
+              `Speed increases when velocity and acceleration point in the <strong>same direction</strong> (same sign), and decreases when they have opposite signs.`,
+              `1. v &lt; 0 means the cart is moving in the <strong>negative direction</strong>.<br>2. a &lt; 0 means velocity is becoming even more negative every second (e.g., &minus;2 m/s &rarr; &minus;5 m/s &rarr; &minus;8 m/s).<br>3. Because |v| is increasing, the cart is <strong>speeding up</strong>.`,
+              `Option C is correct: moving in the negative direction and speeding up.`,
+              `• A falls for the classic trap that "negative acceleration always means slowing down."<br>• B contradicts v &lt; 0.<br>• D requires a = 0.`
+            )
+          };
+        }
+      },
+
+      /* ==================== UNIT 2: FORCES & DYNAMICS (12) ==================== */
+      // L1: Foundational (4)
+      {
+        id: "for-f1", unit: "forces", difficulty: "foundational", subtopic: "Newton's Second Law",
+        generate() {
+          const m = randInt(4, 14), fApp = randInt(40, 85), fFric = randInt(10, 28);
+          const fNet = fApp - fFric, a = fNet / m;
+          return {
+            type: "numeric", unitLabel: "m/s²", answer: roundTo(a, 2),
+            prompt: `A <strong>${m} kg</strong> crate is pushed horizontally with <strong>${fApp} N</strong> while friction of <strong>${fFric} N</strong> opposes it (see FBD). What is its acceleration?`,
+            svg: SVG.fbdHorizontal(m, fApp, fFric),
+            hint: `Find F<sub>net</sub> = F<sub>app</sub> &minus; f, then divide by m.`,
+            steps: qSteps(
+              `m = <strong>${m} kg</strong>, F<sub>app</sub> = <strong>+${fApp} N</strong>, f = <strong>&minus;${fFric} N</strong>. Unknown: <strong>a = ?</strong>`,
+              `All values are in base SI units (kg, N); no conversion is needed.`,
+              `<strong>F<sub>net</sub> = F<sub>app</sub> &minus; f = m&middot;a</strong>`,
+              `Divide both sides by m: <strong>a = (F<sub>app</sub> &minus; f) / m</strong>`,
+              `a = (${fApp} N &minus; ${fFric} N) / (${m} kg)`,
+              `1. Net force: ${fApp} &minus; ${fFric} = <strong>${fNet} N</strong><br>2. Divide by mass: ${fNet} / ${m} = <strong>${roundTo(a, 4)} m/s<sup>2</sup></strong>`,
+              `Unit check: N / kg = (kg&middot;m/s<sup>2</sup>)/kg = <strong>m/s<sup>2</sup></strong>.<br>Final Answer: <strong>${roundTo(a, 2)} m/s<sup>2</sup></strong>.`
+            )
+          };
+        }
+      },
+      {
+        id: "for-f2", unit: "forces", difficulty: "foundational", subtopic: "Mass vs. Weight",
+        generate() {
+          const m = randInt(40, 85), gMoon = 1.62, wMoon = m * gMoon;
+          return {
+            type: "numeric", unitLabel: "N", answer: roundTo(wMoon, 2),
+            prompt: `An astronaut has a mass of <strong>${m} kg</strong> on Earth. What is the astronaut's <strong>weight</strong> on the Moon (g<sub>Moon</sub> = 1.62 m/s<sup>2</sup>)?`,
+            hint: `Mass is invariant; weight is F<sub>g</sub> = m &middot; g<sub>Moon</sub>.`,
+            steps: qSteps(
+              `m = <strong>${m} kg</strong>, g<sub>Moon</sub> = <strong>1.62 m/s<sup>2</sup></strong>. Unknown: <strong>F<sub>g,Moon</sub> = ?</strong>`,
+              `All values are in base SI units; no conversion is needed.`,
+              `<strong>F<sub>g</sub> = m &middot; g<sub>Moon</sub></strong>`,
+              `F<sub>g</sub> is already isolated.`,
+              `F<sub>g,Moon</sub> = (${m} kg)(1.62 m/s<sup>2</sup>)`,
+              `Multiply: ${m} &times; 1.62 = <strong>${roundTo(wMoon, 4)} N</strong>`,
+              `Unit check: kg&middot;m/s<sup>2</sup> = <strong>N</strong>.<br>Final Answer: <strong>${roundTo(wMoon, 2)} N</strong>.`
+            )
+          };
+        }
+      },
+      {
+        id: "for-f3", unit: "forces", difficulty: "foundational", subtopic: "Newton's Third Law",
+        generate() {
+          return {
+            type: "mcq", correctIndex: 1,
+            prompt: `A heavy truck collides head-on with a small mosquito. How does the magnitude of the force the truck exerts on the mosquito compare to the force the mosquito exerts on the truck?`,
+            options: [
+              `The truck exerts a much larger force on the mosquito`,
+              `The forces are equal in magnitude and opposite in direction`,
+              `The mosquito exerts zero force because its mass is negligible`,
+              `The truck's force is larger only if the truck is moving faster`
+            ],
+            hint: `Apply Newton's Third Law to the interaction pair.`,
+            steps: cSteps(
+              `<strong>Newton's Third Law</strong>: F<sub>A on B</sub> = &minus;F<sub>B on A</sub> for any interacting pair of objects.`,
+              `1. During the collision, the truck and mosquito exert equal and opposite forces on each other regardless of mass or speed.<br>2. The mosquito suffers far greater acceleration (a = F/m) only because its mass m is tiny.`,
+              `Option B is correct: the forces are equal in magnitude and opposite in direction.`,
+              `• A confuses larger acceleration with larger force.<br>• C violates Newton's Third Law.<br>• D is wrong because speed does not change force symmetry.`
+            )
+          };
+        }
+      },
+      {
+        id: "for-f4", unit: "forces", difficulty: "foundational", subtopic: "Dynamic Equilibrium",
+        generate() {
+          return {
+            type: "mcq", correctIndex: 2,
+            prompt: `A box is pushed across a rough floor at a <strong>constant velocity of 3.0 m/s</strong> to the right. What is the net force acting on the box?`,
+            options: [
+              `Points to the right`,
+              `Equals the applied pushing force`,
+              `Zero`,
+              `Points to the left`
+            ],
+            hint: `Constant velocity means a = 0.`,
+            steps: cSteps(
+              `<strong>Newton's Second Law</strong>: F<sub>net</sub> = m&middot;a.`,
+              `1. Constant velocity means &Delta;v = 0, so a = 0 m/s<sup>2</sup>.<br>2. Therefore F<sub>net</sub> = m(0) = <strong>0 N</strong> (applied push equals opposing friction).`,
+              `Option C is correct: the net force is zero.`,
+              `• A and D would cause acceleration.<br>• B ignores kinetic friction.`
+            )
+          };
+        }
+      },
+      // L2: Standard (4)
+      {
+        id: "for-s1", unit: "forces", difficulty: "standard", subtopic: "Inclined Plane Component",
+        generate() {
+          const m = randInt(5, 16), angle = pick([20, 25, 30, 35, 40]);
+          const fg = m * 9.8, sinV = Math.sin((angle * Math.PI) / 180), fPar = fg * sinV;
+          return {
+            type: "numeric", unitLabel: "N", answer: roundTo(fPar, 2),
+            prompt: `A <strong>${m} kg</strong> block rests on a frictionless ramp inclined at <strong>&theta; = ${angle}&deg;</strong>. What is the component of gravity pulling the block <strong>parallel</strong> down the ramp? (g = 9.8 m/s<sup>2</sup>)`,
+            svg: SVG.inclinedPlane(m, angle),
+            hint: `Use F<sub>g,&parallel;</sub> = m&middot;g&middot;sin(&theta;).`,
+            steps: qSteps(
+              `m = <strong>${m} kg</strong>, &theta; = <strong>${angle}&deg;</strong>, g = <strong>9.8 m/s<sup>2</sup></strong>. Unknown: <strong>F<sub>g,&parallel;</sub> = ?</strong>`,
+              `All values are in SI units and degrees; no conversion is needed.`,
+              `<strong>F<sub>g,&parallel;</sub> = m&middot;g&middot;sin(&theta;)</strong>`,
+              `F<sub>g,&parallel;</sub> is already isolated.`,
+              `F<sub>g,&parallel;</sub> = (${m} kg)(9.8 m/s<sup>2</sup>)sin(${angle}&deg;)`,
+              `1. Weight mg = ${m} &times; 9.8 = <strong>${roundTo(fg, 2)} N</strong><br>2. sin(${angle}&deg;) = <strong>${roundTo(sinV, 4)}</strong><br>3. Multiply: ${roundTo(fg, 2)} &times; ${roundTo(sinV, 4)} = <strong>${roundTo(fPar, 4)} N</strong>`,
+              `Unit check: kg&middot;m/s<sup>2</sup> = <strong>N</strong>.<br>Final Answer: <strong>${roundTo(fPar, 2)} N</strong> (less than full weight ${roundTo(fg, 2)} N).`
+            )
+          };
+        }
+      },
+      {
+        id: "for-s2", unit: "forces", difficulty: "standard", subtopic: "Kinetic Friction",
+        generate() {
+          const m = randInt(6, 20), mu = pick([0.15, 0.2, 0.25, 0.3, 0.35]);
+          const fn = m * 9.8, fk = mu * fn;
+          return {
+            type: "numeric", unitLabel: "N", answer: roundTo(fk, 2),
+            prompt: `A <strong>${m} kg</strong> sled slides across level snow where <strong>&mu;<sub>k</sub> = ${mu}</strong>. Calculate the magnitude of the kinetic friction force. (g = 9.8 m/s<sup>2</sup>)`,
+            hint: `On a level surface, F<sub>N</sub> = m&middot;g, then f<sub>k</sub> = &mu;<sub>k</sub>F<sub>N</sub>.`,
+            steps: qSteps(
+              `m = <strong>${m} kg</strong>, &mu;<sub>k</sub> = <strong>${mu}</strong>, g = <strong>9.8 m/s<sup>2</sup></strong>. Unknown: <strong>f<sub>k</sub> = ?</strong>`,
+              `All values are in base SI units; no conversion is needed.`,
+              `<strong>f<sub>k</sub> = &mu;<sub>k</sub>F<sub>N</sub></strong> and vertical equilibrium <strong>F<sub>N</sub> = m&middot;g</strong>`,
+              `Substitute F<sub>N</sub> = mg: <strong>f<sub>k</sub> = &mu;<sub>k</sub>m&middot;g</strong>`,
+              `f<sub>k</sub> = (${mu})(${m} kg)(9.8 m/s<sup>2</sup>)`,
+              `1. F<sub>N</sub> = ${m} &times; 9.8 = <strong>${roundTo(fn, 2)} N</strong><br>2. f<sub>k</sub> = ${mu} &times; ${roundTo(fn, 2)} = <strong>${roundTo(fk, 4)} N</strong>`,
+              `Unit check: (dimensionless)(kg)(m/s<sup>2</sup>) = <strong>N</strong>.<br>Final Answer: <strong>${roundTo(fk, 2)} N</strong>.`
+            )
+          };
+        }
+      },
+      {
+        id: "for-s3", unit: "forces", difficulty: "standard", subtopic: "Elevator / Rope Tension",
+        generate() {
+          const m = randInt(5, 14), a = randInt(2, 5);
+          const gPlusA = roundTo(9.8 + a, 2), T = m * (9.8 + a);
+          return {
+            type: "numeric", unitLabel: "N", answer: roundTo(T, 2),
+            prompt: `A <strong>${m} kg</strong> bucket is lifted vertically by a rope with an upward acceleration of <strong>${a} m/s<sup>2</sup></strong>. What is the tension in the rope? (g = 9.8 m/s<sup>2</sup>)`,
+            hint: `Set T &minus; mg = ma and solve for T.`,
+            steps: qSteps(
+              `m = <strong>${m} kg</strong>, a = <strong>+${a} m/s<sup>2</sup></strong> (upward), g = <strong>9.8 m/s<sup>2</sup></strong>. Unknown: <strong>T = ?</strong>`,
+              `All values are in base SI units; no conversion is needed.`,
+              `<strong>T &minus; m&middot;g = m&middot;a</strong>`,
+              `Add mg to both sides: <strong>T = m(g + a)</strong>`,
+              `T = (${m} kg)(9.8 m/s<sup>2</sup> + ${a} m/s<sup>2</sup>)`,
+              `1. 9.8 + ${a} = <strong>${gPlusA} m/s<sup>2</sup></strong><br>2. ${m} &times; ${gPlusA} = <strong>${roundTo(T, 4)} N</strong>`,
+              `Unit check: kg&middot;m/s<sup>2</sup> = <strong>N</strong>.<br>Final Answer: <strong>${roundTo(T, 2)} N</strong> (greater than weight ${roundTo(m * 9.8, 1)} N).`
+            )
+          };
+        }
+      },
+      {
+        id: "for-s4", unit: "forces", difficulty: "standard", subtopic: "Static Friction Self-Adjustment",
+        generate() {
+          return {
+            type: "mcq", correctIndex: 0,
+            prompt: `You push horizontally on a heavy bookshelf with <strong>80 N</strong> and it does not move. What is the magnitude of the static friction force acting on the bookshelf?`,
+            options: [
+              `Exactly 80 N`,
+              `Greater than 80 N`,
+              `Less than 80 N`,
+              `Equal to &mu;<sub>s</sub>F<sub>N</sub> regardless of push force`
+            ],
+            hint: `Since it does not move, &Sigma;F<sub>x</sub> = 0.`,
+            steps: cSteps(
+              `Static friction adjusts up to its maximum (&mu;<sub>s</sub>F<sub>N</sub>) to maintain equilibrium (<strong>&Sigma;F<sub>x</sub> = 0</strong>).`,
+              `1. No motion means a = 0, so F<sub>app</sub> &minus; f<sub>s</sub> = 0.<br>2. Thus f<sub>s</sub> = F<sub>app</sub> = <strong>80 N</strong>.`,
+              `Option A is correct: static friction is exactly 80 N.`,
+              `• B would push the shelf backward toward you.<br>• C would allow forward acceleration.<br>• D confuses actual f<sub>s</sub> with maximum f<sub>s,max</sub>.`
+            )
+          };
+        }
+      },
+      // L3: Challenge / Honors (4)
+      {
+        id: "for-c1", unit: "forces", difficulty: "challenge", subtopic: "Rough Inclined Plane Acceleration",
+        generate() {
+          const m = randInt(5, 12), angle = pick([30, 37, 45]), mu = pick([0.15, 0.2, 0.25]);
+          const rad = (angle * Math.PI) / 180;
+          const sinV = Math.sin(rad), cosV = Math.cos(rad);
+          const a = 9.8 * (sinV - mu * cosV);
+          return {
+            type: "numeric", unitLabel: "m/s²", answer: roundTo(a, 2),
+            prompt: `A <strong>${m} kg</strong> block slides down a rough ramp inclined at <strong>${angle}&deg;</strong> with a coefficient of kinetic friction <strong>&mu;<sub>k</sub> = ${mu}</strong>. Calculate the block's acceleration down the ramp. (g = 9.8 m/s<sup>2</sup>)`,
+            svg: SVG.inclinedPlane(m, angle),
+            hint: `F<sub>net</sub> = mgsin&theta; &minus; &mu;<sub>k</sub>mgcos&theta; = ma. Notice mass cancels!`,
+            steps: qSteps(
+              `m = <strong>${m} kg</strong>, &theta; = <strong>${angle}&deg;</strong>, &mu;<sub>k</sub> = <strong>${mu}</strong>, g = <strong>9.8 m/s<sup>2</sup></strong>. Unknown: <strong>a = ?</strong>`,
+              `All values are in SI units and degrees; no conversion is needed.`,
+              `<strong>F<sub>g,&parallel;</sub> &minus; f<sub>k</sub> = m&middot;a</strong>, where F<sub>g,&parallel;</sub> = mgsin&theta; and f<sub>k</sub> = &mu;<sub>k</sub>mgcos&theta;`,
+              `1. Substitute: mgsin&theta; &minus; &mu;<sub>k</sub>mgcos&theta; = ma<br>2. Divide both sides by m: <strong>a = g(sin&theta; &minus; &mu;<sub>k</sub>cos&theta;)</strong>`,
+              `a = (9.8 m/s<sup>2</sup>)[sin(${angle}&deg;) &minus; (${mu})cos(${angle}&deg;)]`,
+              `1. sin(${angle}&deg;) = <strong>${roundTo(sinV, 4)}</strong>, cos(${angle}&deg;) = <strong>${roundTo(cosV, 4)}</strong><br>2. &mu;<sub>k</sub>cos&theta; = ${mu} &times; ${roundTo(cosV, 4)} = <strong>${roundTo(mu * cosV, 4)}</strong><br>3. Difference: ${roundTo(sinV, 4)} &minus; ${roundTo(mu * cosV, 4)} = <strong>${roundTo(sinV - mu * cosV, 4)}</strong><br>4. Multiply by 9.8: <strong>${roundTo(a, 4)} m/s<sup>2</sup></strong>`,
+              `Unit check: (m/s<sup>2</sup>)(dimensionless) = <strong>m/s<sup>2</sup></strong>.<br>Final Answer: <strong>${roundTo(a, 2)} m/s<sup>2</sup></strong> (positive, so it accelerates down the ramp).`
+            )
+          };
+        }
+      },
+      {
+        id: "for-c2", unit: "forces", difficulty: "challenge", subtopic: "Connected Blocks Tension",
+        generate() {
+          const m1 = randInt(3, 6), m2 = randInt(4, 8), aExact = randInt(2, 5);
+          const mTot = m1 + m2, F = mTot * aExact, T = m1 * aExact;
+          return {
+            type: "numeric", unitLabel: "N", answer: roundTo(T, 2),
+            prompt: `Two blocks on a frictionless table (trailing block <strong>m<sub>1</sub> = ${m1} kg</strong>, lead block <strong>m<sub>2</sub> = ${m2} kg</strong>) are connected by a light string. A horizontal force of <strong>${F} N</strong> pulls m<sub>2</sub> forward. What is the <strong>tension</strong> in the string between them?`,
+            hint: `First find system acceleration a = F / (m<sub>1</sub> + m<sub>2</sub>), then isolate the trailing block m<sub>1</sub>: T = m<sub>1</sub>&middot;a.`,
+            steps: qSteps(
+              `m<sub>1</sub> = <strong>${m1} kg</strong> (trailing), m<sub>2</sub> = <strong>${m2} kg</strong> (lead), F = <strong>${F} N</strong>. Unknown: String tension <strong>T = ?</strong>`,
+              `All values are in base SI units; no conversion is needed.`,
+              `System: <strong>F = (m<sub>1</sub> + m<sub>2</sub>)a</strong>. Trailing block m<sub>1</sub>: <strong>T = m<sub>1</sub>a</strong>.`,
+              `1. Solve system for a: <strong>a = F / (m<sub>1</sub> + m<sub>2</sub>)</strong><br>2. Substitute into T = m<sub>1</sub>a: <strong>T = m<sub>1</sub>F / (m<sub>1</sub> + m<sub>2</sub>)</strong>`,
+              `a = (${F} N) / (${m1} kg + ${m2} kg); T = (${m1} kg) &times; a`,
+              `1. Total mass: ${m1} + ${m2} = <strong>${mTot} kg</strong><br>2. Acceleration: a = ${F} / ${mTot} = <strong>${aExact} m/s<sup>2</sup></strong><br>3. Tension: T = ${m1} &times; ${aExact} = <strong>${T} N</strong>`,
+              `Unit check: kg&middot;m/s<sup>2</sup> = <strong>N</strong>.<br>Final Answer: <strong>${roundTo(T, 2)} N</strong> (less than applied force ${F} N, as expected).`
+            )
+          };
+        }
+      },
+      {
+        id: "for-c3", unit: "forces", difficulty: "challenge", subtopic: "Friction + Kinematics Synthesis",
+        generate() {
+          const v0 = randInt(8, 16), mu = pick([0.2, 0.25, 0.3, 0.4]);
+          const a = mu * 9.8, d = (v0 * v0) / (2 * a);
+          return {
+            type: "numeric", unitLabel: "m", answer: roundTo(d, 2),
+            prompt: `A puck is launched across a rough horizontal floor at <strong>${v0} m/s</strong> and slides to a stop due to kinetic friction (<strong>&mu;<sub>k</sub> = ${mu}</strong>). How far does the puck slide before stopping? (g = 9.8 m/s<sup>2</sup>)`,
+            hint: `Find deceleration magnitude a = &mu;<sub>k</sub>g (mass cancels!), then use v<sub>f</sub><sup>2</sup> = v<sub>i</sub><sup>2</sup> + 2a&Delta;x.`,
+            steps: qSteps(
+              `v<sub>i</sub> = <strong>${v0} m/s</strong>, v<sub>f</sub> = <strong>0 m/s</strong>, &mu;<sub>k</sub> = <strong>${mu}</strong>, g = <strong>9.8 m/s<sup>2</sup></strong>. Unknown: Stopping distance <strong>&Delta;x = ?</strong>`,
+              `All values are in base SI units; no conversion is needed.`,
+              `Friction: <strong>&minus;&mu;<sub>k</sub>mg = ma</strong>. Kinematics: <strong>v<sub>f</sub><sup>2</sup> = v<sub>i</sub><sup>2</sup> + 2a&Delta;x</strong>.`,
+              `1. Cancel m: <strong>a = &minus;&mu;<sub>k</sub>g</strong><br>2. Isolate &Delta;x: <strong>&Delta;x = &minus;v<sub>i</sub><sup>2</sup> / (2a) = v<sub>i</sub><sup>2</sup> / (2&mu;<sub>k</sub>g)</strong>`,
+              `a = &minus;(${mu})(9.8 m/s<sup>2</sup>); &Delta;x = (${v0} m/s)<sup>2</sup> / [2(${mu})(9.8 m/s<sup>2</sup>)]`,
+              `1. |a| = ${mu} &times; 9.8 = <strong>${roundTo(a, 4)} m/s<sup>2</sup></strong><br>2. v<sub>i</sub><sup>2</sup> = ${v0 * v0} m<sup>2</sup>/s<sup>2</sup><br>3. Denominator: 2 &times; ${roundTo(a, 4)} = ${roundTo(2 * a, 4)}<br>4. &Delta;x = ${v0 * v0} / ${roundTo(2 * a, 4)} = <strong>${roundTo(d, 4)} m</strong>`,
+              `Unit check: (m<sup>2</sup>/s<sup>2</sup>)/(m/s<sup>2</sup>) = <strong>m</strong>.<br>Final Answer: <strong>${roundTo(d, 2)} m</strong>.`
+            )
+          };
+        }
+      },
+      {
+        id: "for-c4", unit: "forces", difficulty: "challenge", subtopic: "Elevator Apparent Weight Trap",
+        generate() {
+          return {
+            type: "mcq", correctIndex: 1,
+            prompt: `You stand on a bathroom scale inside an elevator that is moving <strong>downward</strong> and <strong>slowing down</strong> as it approaches the lobby. How does the scale reading (F<sub>N</sub>) compare to your true weight (mg)?`,
+            options: [
+              `Less than mg, because you are moving downward`,
+              `Greater than mg, because your acceleration points upward`,
+              `Equal to mg, because gravity is constant`,
+              `Zero, because you are decelerating`
+            ],
+            hint: `Moving downward and slowing down means acceleration points UPWARD!`,
+            steps: cSteps(
+              `A scale reads the normal force F<sub>N</sub>. By Newton's Second Law (upward positive): <strong>F<sub>N</sub> &minus; mg = ma</strong> &rarr; <strong>F<sub>N</sub> = m(g + a)</strong>.`,
+              `1. Velocity is downward (v &lt; 0), and the elevator is slowing down.<br>2. Slowing down means acceleration opposes velocity, so <strong>a points upward (a &gt; 0)</strong>.<br>3. Therefore F<sub>N</sub> = m(g + a) &gt; mg.`,
+              `Option B is correct: the scale reads greater than mg because acceleration is upward.`,
+              `• A confuses direction of velocity with direction of acceleration.<br>• C only holds when a = 0.<br>• D only happens in free fall (a = &minus;g).`
+            )
+          };
+        }
+      },
+
+      /* ==================== UNIT 3: WORK, ENERGY & POWER (12) ==================== */
+      // L1: Foundational (4)
+      {
+        id: "ene-f1", unit: "energy", difficulty: "foundational", subtopic: "Kinetic Energy",
+        generate() {
+          const m = randInt(2, 12), v = randInt(4, 14);
+          const vSq = v * v, halfM = 0.5 * m, ke = halfM * vSq;
+          return {
+            type: "numeric", unitLabel: "J", answer: roundTo(ke, 2),
+            prompt: `Calculate the kinetic energy of a <strong>${m} kg</strong> bowling ball rolling at <strong>${v} m/s</strong>.`,
+            hint: `Use KE = &frac12;mv<sup>2</sup>.`,
+            steps: qSteps(
+              `m = <strong>${m} kg</strong>, v = <strong>${v} m/s</strong>. Unknown: <strong>KE = ?</strong>`,
+              `All values are in base SI units; no conversion is needed.`,
+              `<strong>KE = &frac12;m&middot;v<sup>2</sup></strong>`,
+              `KE is already isolated.`,
+              `KE = &frac12;(${m} kg)(${v} m/s)<sup>2</sup>`,
+              `1. Square v: ${v}<sup>2</sup> = <strong>${vSq} m<sup>2</sup>/s<sup>2</sup></strong><br>2. 0.5 &times; ${m} = <strong>${halfM} kg</strong><br>3. Multiply: ${halfM} &times; ${vSq} = <strong>${ke} J</strong>`,
+              `Unit check: kg&middot;m<sup>2</sup>/s<sup>2</sup> = <strong>J</strong>.<br>Final Answer: <strong>${roundTo(ke, 2)} J</strong>.`
+            )
+          };
+        }
+      },
+      {
+        id: "ene-f2", unit: "energy", difficulty: "foundational", subtopic: "Gravitational Potential Energy",
+        generate() {
+          const m = randInt(5, 25), h = randInt(3, 18), mg = m * 9.8, pe = mg * h;
+          return {
+            type: "numeric", unitLabel: "J", answer: roundTo(pe, 2),
+            prompt: `A <strong>${m} kg</strong> crate is lifted to a shelf <strong>${h} m</strong> above the ground. How much gravitational potential energy does it gain? (g = 9.8 m/s<sup>2</sup>)`,
+            hint: `Use PE<sub>g</sub> = m&middot;g&middot;h.`,
+            steps: qSteps(
+              `m = <strong>${m} kg</strong>, h = <strong>${h} m</strong>, g = <strong>9.8 m/s<sup>2</sup></strong>. Unknown: <strong>PE<sub>g</sub> = ?</strong>`,
+              `All values are in base SI units; no conversion is needed.`,
+              `<strong>PE<sub>g</sub> = m&middot;g&middot;h</strong>`,
+              `PE<sub>g</sub> is already isolated.`,
+              `PE<sub>g</sub> = (${m} kg)(9.8 m/s<sup>2</sup>)(${h} m)`,
+              `1. Weight mg = ${m} &times; 9.8 = <strong>${roundTo(mg, 2)} N</strong><br>2. Multiply by h: ${roundTo(mg, 2)} &times; ${h} = <strong>${roundTo(pe, 2)} J</strong>`,
+              `Unit check: N&middot;m = <strong>J</strong>.<br>Final Answer: <strong>${roundTo(pe, 2)} J</strong>.`
+            )
+          };
+        }
+      },
+      {
+        id: "ene-f3", unit: "energy", difficulty: "foundational", subtopic: "Zero Work (Conceptual)",
+        generate() {
+          return {
+            type: "mcq", correctIndex: 2,
+            prompt: `A waiter carries a heavy tray horizontally across a room at constant height and constant speed. How much work does the <strong>upward normal force</strong> of the waiter's hand do on the tray?`,
+            options: [`Positive work`, `Negative work`, `Zero work`, `Depends on the tray's mass`],
+            hint: `What is the angle between an upward force and horizontal displacement?`,
+            steps: cSteps(
+              `Mechanical work is <strong>W = F&middot;d&middot;cos(&theta;)</strong>.`,
+              `1. Upward force and horizontal displacement are perpendicular (&theta; = 90&deg;).<br>2. Since cos(90&deg;) = 0, W = F&middot;d&middot;(0) = <strong>0 J</strong>.`,
+              `Option C is correct: zero work.`,
+              `• A and B require a force component parallel or antiparallel to motion.<br>• D is wrong because multiplying any force by 0 still gives 0.`
+            )
+          };
+        }
+      },
+      {
+        id: "ene-f4", unit: "energy", difficulty: "foundational", subtopic: "Kinetic Energy Scaling",
+        generate() {
+          return {
+            type: "mcq", correctIndex: 3,
+            prompt: `If a car's speed <strong>doubles</strong> (2v) while its mass stays constant, how does its kinetic energy change?`,
+            options: [`Stays the same`, `Doubles (2&times;)`, `Triples (3&times;)`, `Quadruples (4&times;)`],
+            hint: `Check the exponent on v in KE = &frac12;mv<sup>2</sup>.`,
+            steps: cSteps(
+              `<strong>KE = &frac12;mv<sup>2</sup></strong>, so KE is proportional to v<sup>2</sup>.`,
+              `1. Replace v with 2v: KE<sub>new</sub> = &frac12;m(2v)<sup>2</sup> = 4(&frac12;mv<sup>2</sup>) = <strong>4&middot;KE<sub>old</sub></strong>.`,
+              `Option D is correct: kinetic energy quadruples (4&times;).`,
+              `• A ignores speed dependence.<br>• B forgets the square.<br>• C miscalculates 2<sup>2</sup>.`
+            )
+          };
+        }
+      },
+      // L2: Standard (4)
+      {
+        id: "ene-s1", unit: "energy", difficulty: "standard", subtopic: "Conservation of Energy",
+        generate() {
+          const h = randInt(8, 32), twoGH = 2 * 9.8 * h, v = Math.sqrt(twoGH);
+          return {
+            type: "numeric", unitLabel: "m/s", answer: roundTo(v, 2),
+            prompt: `A roller coaster starts from rest at the top of a frictionless <strong>${h} m</strong> hill. What is its speed at the bottom (h = 0 m)? (g = 9.8 m/s<sup>2</sup>)`,
+            hint: `Set mgh = &frac12;mv<sup>2</sup> and solve for v.`,
+            steps: qSteps(
+              `h<sub>i</sub> = <strong>${h} m</strong>, v<sub>i</sub> = <strong>0 m/s</strong>, h<sub>f</sub> = <strong>0 m</strong>, g = <strong>9.8 m/s<sup>2</sup></strong>. Unknown: <strong>v<sub>f</sub> = ?</strong>`,
+              `All values are in base SI units; no conversion is needed.`,
+              `<strong>mgh<sub>i</sub> = &frac12;mv<sub>f</sub><sup>2</sup></strong>`,
+              `1. Cancel m: gh<sub>i</sub> = &frac12;v<sub>f</sub><sup>2</sup><br>2. Multiply by 2 &amp; take square root: <strong>v<sub>f</sub> = &radic;(2gh<sub>i</sub>)</strong>`,
+              `v<sub>f</sub> = &radic;[2(9.8 m/s<sup>2</sup>)(${h} m)]`,
+              `1. 2 &times; 9.8 &times; ${h} = <strong>${roundTo(twoGH, 2)} m<sup>2</sup>/s<sup>2</sup></strong><br>2. &radic;(${roundTo(twoGH, 2)}) = <strong>${roundTo(v, 4)} m/s</strong>`,
+              `Unit check: &radic;(m<sup>2</sup>/s<sup>2</sup>) = <strong>m/s</strong>.<br>Final Answer: <strong>${roundTo(v, 2)} m/s</strong>.`
+            )
+          };
+        }
+      },
+      {
+        id: "ene-s2", unit: "energy", difficulty: "standard", subtopic: "Work at an Angle",
+        generate() {
+          const F = randInt(20, 60), d = randInt(4, 12), angle = pick([30, 45, 60]);
+          const fd = F * d, cosV = Math.cos((angle * Math.PI) / 180), W = fd * cosV;
+          return {
+            type: "numeric", unitLabel: "J", answer: roundTo(W, 2),
+            prompt: `A student pulls a suitcase <strong>${d} m</strong> horizontally with a force of <strong>${F} N</strong> angled at <strong>${angle}&deg;</strong> above the horizontal. How much work is done?`,
+            hint: `Use W = F&middot;d&middot;cos(&theta;).`,
+            steps: qSteps(
+              `F = <strong>${F} N</strong>, d = <strong>${d} m</strong>, &theta; = <strong>${angle}&deg;</strong>. Unknown: <strong>W = ?</strong>`,
+              `All values are in SI units and degrees; no conversion is needed.`,
+              `<strong>W = F&middot;d&middot;cos(&theta;)</strong>`,
+              `W is already isolated.`,
+              `W = (${F} N)(${d} m)cos(${angle}&deg;)`,
+              `1. F &times; d = <strong>${fd} N&middot;m</strong><br>2. cos(${angle}&deg;) = <strong>${roundTo(cosV, 4)}</strong><br>3. Multiply: ${fd} &times; ${roundTo(cosV, 4)} = <strong>${roundTo(W, 4)} J</strong>`,
+              `Unit check: N&middot;m = <strong>J</strong>.<br>Final Answer: <strong>${roundTo(W, 2)} J</strong>.`
+            )
+          };
+        }
+      },
+      {
+        id: "ene-s3", unit: "energy", difficulty: "standard", subtopic: "Power & Unit Conversion (kW)",
+        generate() {
+          const pKw = pick([1.5, 2.0, 2.5, 3.0, 4.0]), t = randInt(10, 30);
+          const pW = pKw * 1000, W = pW * t;
+          return {
+            type: "numeric", unitLabel: "J", answer: roundTo(W, 2),
+            prompt: `An electric motor rated at <strong>${pKw} kW</strong> lifts a load for <strong>${t} s</strong>. How much work (in Joules) does the motor perform?`,
+            hint: `Convert kW to W (1 kW = 1000 W), then use W = P&middot;t.`,
+            steps: qSteps(
+              `P = <strong>${pKw} kW</strong>, t = <strong>${t} s</strong>. Unknown: Work <strong>W = ?</strong>`,
+              `Convert kW to W: P = ${pKw} kW &times; 1000 W/kW = <strong>${pW} W</strong>.`,
+              `<strong>P = W / t</strong>`,
+              `Multiply both sides by t: <strong>W = P&middot;t</strong>`,
+              `W = (${pW} W)(${t} s)`,
+              `Multiply: ${pW} &times; ${t} = <strong>${W} J</strong>`,
+              `Unit check: (J/s)&middot;(s) = <strong>J</strong>.<br>Final Answer: <strong>${roundTo(W, 2)} J</strong>.`
+            )
+          };
+        }
+      },
+      {
+        id: "ene-s4", unit: "energy", difficulty: "standard", subtopic: "Work-Energy Theorem",
+        generate() {
+          const m = randInt(2, 8), vi = randInt(2, 5), vf = randInt(8, 14);
+          const kei = 0.5 * m * vi * vi, kef = 0.5 * m * vf * vf, wNet = kef - kei;
+          return {
+            type: "numeric", unitLabel: "J", answer: roundTo(wNet, 2),
+            prompt: `A <strong>${m} kg</strong> cart speeds up from <strong>${vi} m/s</strong> to <strong>${vf} m/s</strong> on a level track. How much <strong>net work</strong> was done on the cart?`,
+            hint: `Use W<sub>net</sub> = &Delta;KE = &frac12;mv<sub>f</sub><sup>2</sup> &minus; &frac12;mv<sub>i</sub><sup>2</sup>.`,
+            steps: qSteps(
+              `m = <strong>${m} kg</strong>, v<sub>i</sub> = <strong>${vi} m/s</strong>, v<sub>f</sub> = <strong>${vf} m/s</strong>. Unknown: <strong>W<sub>net</sub> = ?</strong>`,
+              `All values are in base SI units; no conversion is needed.`,
+              `<strong>W<sub>net</sub> = &frac12;mv<sub>f</sub><sup>2</sup> &minus; &frac12;mv<sub>i</sub><sup>2</sup></strong>`,
+              `W<sub>net</sub> is already isolated.`,
+              `W<sub>net</sub> = &frac12;(${m} kg)(${vf} m/s)<sup>2</sup> &minus; &frac12;(${m} kg)(${vi} m/s)<sup>2</sup>`,
+              `1. KE<sub>f</sub> = 0.5 &times; ${m} &times; ${vf * vf} = <strong>${kef} J</strong><br>2. KE<sub>i</sub> = 0.5 &times; ${m} &times; ${vi * vi} = <strong>${kei} J</strong><br>3. Subtract: ${kef} &minus; ${kei} = <strong>${wNet} J</strong>`,
+              `Unit check: kg&middot;m<sup>2</sup>/s<sup>2</sup> = <strong>J</strong>.<br>Final Answer: <strong>${roundTo(wNet, 2)} J</strong>.`
+            )
+          };
+        }
+      },
+      // L3: Challenge / Honors (4)
+      {
+        id: "ene-c1", unit: "energy", difficulty: "challenge", subtopic: "Energy Conservation with Friction",
+        generate() {
+          const m = randInt(3, 8), h = randInt(10, 18), f = randInt(8, 18), d = randInt(15, 25);
+          const pe = m * 9.8 * h, wFric = f * d, keF = pe - wFric;
+          const v = Math.sqrt(Math.max(1, (2 * keF) / m));
+          return {
+            type: "numeric", unitLabel: "m/s", answer: roundTo(v, 2),
+            prompt: `A <strong>${m} kg</strong> sled starts from rest at height <strong>${h} m</strong> and slides down a <strong>${d} m</strong> long slope where a constant friction force of <strong>${f} N</strong> opposes it. What is its speed at the bottom? (g = 9.8 m/s<sup>2</sup>)`,
+            hint: `mgh &minus; f&middot;d = &frac12;mv<sup>2</sup>. Solve for v.`,
+            steps: qSteps(
+              `m = <strong>${m} kg</strong>, h = <strong>${h} m</strong>, d = <strong>${d} m</strong>, f = <strong>${f} N</strong>, g = <strong>9.8 m/s<sup>2</sup></strong>. Unknown: <strong>v<sub>f</sub> = ?</strong>`,
+              `All values are in base SI units; no conversion is needed.`,
+              `<strong>PE<sub>i</sub> + W<sub>nc</sub> = KE<sub>f</sub></strong> &rarr; <strong>mgh &minus; f&middot;d = &frac12;mv<sub>f</sub><sup>2</sup></strong>`,
+              `1. Multiply by 2 and divide by m: v<sub>f</sub><sup>2</sup> = 2(mgh &minus; fd) / m<br>2. Take square root: <strong>v<sub>f</sub> = &radic;[2(mgh &minus; fd) / m]</strong>`,
+              `v<sub>f</sub> = &radic;[2((${m})(9.8)(${h}) &minus; (${f})(${d})) / ${m}]`,
+              `1. PE<sub>i</sub> = ${m} &times; 9.8 &times; ${h} = <strong>${roundTo(pe, 2)} J</strong><br>2. Friction work loss: ${f} &times; ${d} = <strong>${wFric} J</strong><br>3. Final KE = ${roundTo(pe, 2)} &minus; ${wFric} = <strong>${roundTo(keF, 2)} J</strong><br>4. v<sub>f</sub> = &radic;(2 &times; ${roundTo(keF, 2)} / ${m}) = <strong>${roundTo(v, 4)} m/s</strong>`,
+              `Unit check: &radic;(J/kg) = &radic;(m<sup>2</sup>/s<sup>2</sup>) = <strong>m/s</strong>.<br>Final Answer: <strong>${roundTo(v, 2)} m/s</strong>.`
+            )
+          };
+        }
+      },
+      {
+        id: "ene-c2", unit: "energy", difficulty: "challenge", subtopic: "Roller Coaster Second Hill",
+        generate() {
+          const h1 = randInt(25, 40), h2 = randInt(8, 16), v0 = randInt(4, 10);
+          const vSq = v0 * v0 + 2 * 9.8 * (h1 - h2);
+          const vf = Math.sqrt(vSq);
+          return {
+            type: "numeric", unitLabel: "m/s", answer: roundTo(vf, 2),
+            prompt: `A frictionless roller coaster passes the top of a <strong>${h1} m</strong> hill at <strong>${v0} m/s</strong>. What is its speed when it reaches the top of a second hill of height <strong>${h2} m</strong>? (g = 9.8 m/s<sup>2</sup>)`,
+            hint: `Use &frac12;mv<sub>1</sub><sup>2</sup> + mgh<sub>1</sub> = &frac12;mv<sub>2</sub><sup>2</sup> + mgh<sub>2</sub>. Mass cancels!`,
+            steps: qSteps(
+              `h<sub>1</sub> = <strong>${h1} m</strong>, v<sub>1</sub> = <strong>${v0} m/s</strong>, h<sub>2</sub> = <strong>${h2} m</strong>, g = <strong>9.8 m/s<sup>2</sup></strong>. Unknown: <strong>v<sub>2</sub> = ?</strong>`,
+              `All values are in base SI units; no conversion is needed.`,
+              `<strong>&frac12;mv<sub>1</sub><sup>2</sup> + mgh<sub>1</sub> = &frac12;mv<sub>2</sub><sup>2</sup> + mgh<sub>2</sub></strong>`,
+              `1. Cancel m and multiply by 2: v<sub>1</sub><sup>2</sup> + 2gh<sub>1</sub> = v<sub>2</sub><sup>2</sup> + 2gh<sub>2</sub><br>2. Isolate v<sub>2</sub>: <strong>v<sub>2</sub> = &radic;[v<sub>1</sub><sup>2</sup> + 2g(h<sub>1</sub> &minus; h<sub>2</sub>)]</strong>`,
+              `v<sub>2</sub> = &radic;[(${v0})<sup>2</sup> + 2(9.8)(${h1} &minus; ${h2})]`,
+              `1. Height drop: ${h1} &minus; ${h2} = <strong>${h1 - h2} m</strong><br>2. 2g&Delta;h = 19.6 &times; ${h1 - h2} = <strong>${roundTo(19.6 * (h1 - h2), 2)} m<sup>2</sup>/s<sup>2</sup></strong><br>3. Add v<sub>1</sub><sup>2</sup>: ${v0 * v0} + ${roundTo(19.6 * (h1 - h2), 2)} = <strong>${roundTo(vSq, 2)}</strong><br>4. Square root: <strong>${roundTo(vf, 4)} m/s</strong>`,
+              `Unit check: &radic;(m<sup>2</sup>/s<sup>2</sup>) = <strong>m/s</strong>.<br>Final Answer: <strong>${roundTo(vf, 2)} m/s</strong>.`
+            )
+          };
+        }
+      },
+      {
+        id: "ene-c3", unit: "energy", difficulty: "challenge", subtopic: "Power Climbing an Incline",
+        generate() {
+          const m = randInt(800, 1400), v = randInt(10, 20), angle = pick([10, 15, 20]);
+          const rad = (angle * Math.PI) / 180, sinV = Math.sin(rad);
+          const F = m * 9.8 * sinV, P = F * v;
+          return {
+            type: "numeric", unitLabel: "W", answer: roundTo(P, 2),
+            prompt: `A <strong>${m} kg</strong> car drives up a frictionless hill inclined at <strong>${angle}&deg;</strong> at a constant speed of <strong>${v} m/s</strong>. What mechanical power must the engine supply against gravity? (g = 9.8 m/s<sup>2</sup>)`,
+            hint: `At constant speed, F<sub>engine</sub> = mgsin&theta;. Then use P = F&middot;v.`,
+            steps: qSteps(
+              `m = <strong>${m} kg</strong>, &theta; = <strong>${angle}&deg;</strong>, v = <strong>${v} m/s</strong>, g = <strong>9.8 m/s<sup>2</sup></strong>. Unknown: <strong>P = ?</strong>`,
+              `All values are in base SI units and degrees; no conversion is needed.`,
+              `<strong>F = m&middot;g&middot;sin(&theta;)</strong> and <strong>P = F&middot;v</strong>`,
+              `Combine both equations: <strong>P = m&middot;g&middot;sin(&theta;)&middot;v</strong>`,
+              `P = (${m} kg)(9.8 m/s<sup>2</sup>)sin(${angle}&deg;)(${v} m/s)`,
+              `1. sin(${angle}&deg;) = <strong>${roundTo(sinV, 4)}</strong><br>2. F = ${m} &times; 9.8 &times; ${roundTo(sinV, 4)} = <strong>${roundTo(F, 2)} N</strong><br>3. P = ${roundTo(F, 2)} &times; ${v} = <strong>${roundTo(P, 2)} W</strong>`,
+              `Unit check: N&middot;(m/s) = J/s = <strong>W</strong>.<br>Final Answer: <strong>${roundTo(P, 2)} W</strong>.`
+            )
+          };
+        }
+      },
+      {
+        id: "ene-c4", unit: "energy", difficulty: "challenge", subtopic: "Path Independence of Gravity",
+        generate() {
+          return {
+            type: "mcq", correctIndex: 0,
+            prompt: `Two identical blocks are released from rest from the same height H. Block A falls straight down, while Block B slides down a long, curved, <strong>frictionless</strong> ramp. How do their speeds compare at the bottom?`,
+            options: [
+              `They reach the bottom with the exact same speed`,
+              `Block A is faster because its path is shorter`,
+              `Block B is faster because it accelerates for a longer time`,
+              `It depends on the exact shape of the curved ramp`
+            ],
+            hint: `Gravity is a conservative force—apply conservation of mechanical energy.`,
+            steps: cSteps(
+              `By Conservation of Mechanical Energy (no friction): <strong>mgh = &frac12;mv<sup>2</sup></strong> &rarr; <strong>v = &radic;(2gH)</strong>.`,
+              `1. Both blocks start from rest at the exact same vertical height H.<br>2. The normal force on the ramp is always perpendicular to motion, so it does zero work.<br>3. Final speed depends only on vertical drop H, not path length or shape.`,
+              `Option A is correct: both reach the bottom with the exact same speed.`,
+              `• B confuses shorter time with higher final speed (Block A arrives <em>sooner</em>, not faster).<br>• C ignores that B's acceleration is smaller along the ramp.<br>• D contradicts path independence of conservative forces.`
+            )
+          };
+        }
+      },
+
+      /* ==================== UNIT 4: ELECTRICITY & MAGNETISM (12) ==================== */
+      // L1: Foundational (4)
+      {
+        id: "em-f1", unit: "em", difficulty: "foundational", subtopic: "Ohm's Law",
+        generate() {
+          const I = pick([0.5, 1.5, 2, 2.5, 3, 4]), R = randInt(4, 20), V = I * R;
+          return {
+            type: "numeric", unitLabel: "V", answer: roundTo(V, 2),
+            prompt: `A resistor of <strong>${R} &Omega;</strong> carries a current of <strong>${I} A</strong>. What is the voltage drop across the resistor?`,
+            hint: `Use Ohm's Law: V = I&middot;R.`,
+            steps: qSteps(
+              `R = <strong>${R} &Omega;</strong>, I = <strong>${I} A</strong>. Unknown: <strong>V = ?</strong>`,
+              `All values are in base SI units; no conversion is needed.`,
+              `<strong>V = I&middot;R</strong>`,
+              `V is already isolated.`,
+              `V = (${I} A)(${R} &Omega;)`,
+              `Multiply: ${I} &times; ${R} = <strong>${roundTo(V, 2)} V</strong>`,
+              `Unit check: A&middot;(V/A) = <strong>V</strong>.<br>Final Answer: <strong>${roundTo(V, 2)} V</strong>.`
+            )
+          };
+        }
+      },
+      {
+        id: "em-f2", unit: "em", difficulty: "foundational", subtopic: "Electrical Power",
+        generate() {
+          const V = pick([12, 24, 120]), I = pick([0.5, 1.5, 2, 3, 5]), P = V * I;
+          return {
+            type: "numeric", unitLabel: "W", answer: roundTo(P, 2),
+            prompt: `A heating element operates at <strong>${V} V</strong> and draws <strong>${I} A</strong>. How much electrical power does it consume?`,
+            hint: `Use P = I&middot;V.`,
+            steps: qSteps(
+              `V = <strong>${V} V</strong>, I = <strong>${I} A</strong>. Unknown: <strong>P = ?</strong>`,
+              `All values are in base SI units; no conversion is needed.`,
+              `<strong>P = I&middot;V</strong>`,
+              `P is already isolated.`,
+              `P = (${I} A)(${V} V)`,
+              `Multiply: ${I} &times; ${V} = <strong>${roundTo(P, 2)} W</strong>`,
+              `Unit check: (C/s)(J/C) = J/s = <strong>W</strong>.<br>Final Answer: <strong>${roundTo(P, 2)} W</strong>.`
+            )
+          };
+        }
+      },
+      {
+        id: "em-f3", unit: "em", difficulty: "foundational", subtopic: "Charging by Conduction",
+        generate() {
+          return {
+            type: "mcq", correctIndex: 1,
+            prompt: `A neutral metal sphere is touched by a negatively charged rubber rod. What is the resulting net charge on the metal sphere?`,
+            options: [
+              `Positive, because protons transfer to the sphere`,
+              `Negative, because electrons transfer to the sphere`,
+              `Neutral, because metals cannot hold a net charge`,
+              `Positive, because electrons leave the sphere`
+            ],
+            hint: `Only electrons move freely in solids.`,
+            steps: cSteps(
+              `In <strong>charging by conduction</strong>, mobile electrons transfer upon contact, giving both objects the same sign of charge.`,
+              `1. The negative rod has excess electrons.<br>2. Excess electrons flow onto the neutral sphere, making it <strong>negative</strong>.`,
+              `Option B is correct: negative, because electrons transfer to the sphere.`,
+              `• A is wrong because protons cannot move in solids.<br>• C is wrong because isolated conductors hold charge.<br>• D describes a positively charged rod.`
+            )
+          };
+        }
+      },
+      {
+        id: "em-f4", unit: "em", difficulty: "foundational", subtopic: "Parallel Bulbs (Conceptual)",
+        generate() {
+          return {
+            type: "mcq", correctIndex: 1,
+            prompt: `Three identical bulbs are connected in <strong>parallel</strong> to a battery. If one bulb burns out, what happens to the other two bulbs?`,
+            options: [
+              `Both remaining bulbs go out immediately`,
+              `Both remaining bulbs stay lit at the same brightness`,
+              `Both remaining bulbs become dimmer`,
+              `One gets brighter and one goes out`
+            ],
+            hint: `Each parallel branch connects directly across the battery.`,
+            steps: cSteps(
+              `In a <strong>parallel circuit</strong>, each branch has its own independent loop across the full battery voltage V.`,
+              `1. One open branch stops current only in that branch.<br>2. The other two branches keep the same V and R, so their current and brightness are unchanged.`,
+              `Option B is correct: both stay lit at the same brightness.`,
+              `• A describes a series circuit.<br>• C and D wrongly assume branch voltage drops.`
+            )
+          };
+        }
+      },
+      // L2: Standard (4)
+      {
+        id: "em-s1", unit: "em", difficulty: "standard", subtopic: "Series Circuit Current",
+        generate() {
+          const R1 = randInt(4, 12), R2 = randInt(6, 18), Req = R1 + R2;
+          const I = pick([0.5, 1, 1.5, 2, 2.5]), V = I * Req;
+          return {
+            type: "numeric", unitLabel: "A", answer: roundTo(I, 2),
+            prompt: `In the series circuit below, a <strong>${V} V</strong> battery powers <strong>R<sub>1</sub> = ${R1} &Omega;</strong> and <strong>R<sub>2</sub> = ${R2} &Omega;</strong>. Calculate the total current.`,
+            svg: SVG.seriesCircuit(V, R1, R2),
+            hint: `Find R<sub>eq</sub> = R<sub>1</sub> + R<sub>2</sub>, then I = V / R<sub>eq</sub>.`,
+            steps: qSteps(
+              `V = <strong>${V} V</strong>, R<sub>1</sub> = <strong>${R1} &Omega;</strong>, R<sub>2</sub> = <strong>${R2} &Omega;</strong>. Unknown: <strong>I = ?</strong>`,
+              `All values are in base SI units; no conversion is needed.`,
+              `<strong>R<sub>eq</sub> = R<sub>1</sub> + R<sub>2</sub></strong> and <strong>V = I&middot;R<sub>eq</sub></strong>`,
+              `Divide by R<sub>eq</sub>: <strong>I = V / (R<sub>1</sub> + R<sub>2</sub>)</strong>`,
+              `I = (${V} V) / (${R1} &Omega; + ${R2} &Omega;)`,
+              `1. R<sub>eq</sub> = ${R1} + ${R2} = <strong>${Req} &Omega;</strong><br>2. I = ${V} / ${Req} = <strong>${roundTo(I, 2)} A</strong>`,
+              `Unit check: V / &Omega; = <strong>A</strong>.<br>Final Answer: <strong>${roundTo(I, 2)} A</strong>.`
+            )
+          };
+        }
+      },
+      {
+        id: "em-s2", unit: "em", difficulty: "standard", subtopic: "Parallel Equivalent Resistance",
+        generate() {
+          const [R1, R2] = pick([[6, 3], [12, 4], [10, 10], [12, 6], [20, 5], [15, 10]]);
+          const prod = R1 * R2, sum = R1 + R2, Req = prod / sum, V = pick([12, 18, 24]);
+          return {
+            type: "numeric", unitLabel: "Ω", answer: roundTo(Req, 2),
+            prompt: `Two resistors, <strong>R<sub>1</sub> = ${R1} &Omega;</strong> and <strong>R<sub>2</sub> = ${R2} &Omega;</strong>, are connected in parallel to a ${V} V battery. Find <strong>R<sub>eq</sub></strong>.`,
+            svg: SVG.parallelCircuit(V, R1, R2),
+            hint: `Use R<sub>eq</sub> = (R<sub>1</sub>&middot;R<sub>2</sub>) / (R<sub>1</sub> + R<sub>2</sub>).`,
+            steps: qSteps(
+              `R<sub>1</sub> = <strong>${R1} &Omega;</strong>, R<sub>2</sub> = <strong>${R2} &Omega;</strong>. Unknown: <strong>R<sub>eq</sub> = ?</strong>`,
+              `Both values are already in ohms (&Omega;); no conversion is needed.`,
+              `<strong>1/R<sub>eq</sub> = 1/R<sub>1</sub> + 1/R<sub>2</sub></strong>`,
+              `Combine fractions and invert: <strong>R<sub>eq</sub> = (R<sub>1</sub>R<sub>2</sub>)/(R<sub>1</sub> + R<sub>2</sub>)</strong>`,
+              `R<sub>eq</sub> = (${R1} &Omega; &times; ${R2} &Omega;) / (${R1} &Omega; + ${R2} &Omega;)`,
+              `1. Numerator: ${R1} &times; ${R2} = <strong>${prod} &Omega;<sup>2</sup></strong><br>2. Denominator: ${R1} + ${R2} = <strong>${sum} &Omega;</strong><br>3. Divide: ${prod} / ${sum} = <strong>${roundTo(Req, 4)} &Omega;</strong>`,
+              `Unit check: &Omega;<sup>2</sup> / &Omega; = <strong>&Omega;</strong>.<br>Final Answer: <strong>${roundTo(Req, 2)} &Omega;</strong> (smaller than ${Math.min(R1, R2)} &Omega;, as required in parallel).`
+            )
+          };
+        }
+      },
+      {
+        id: "em-s3", unit: "em", difficulty: "standard", subtopic: "Coulomb's Law (with μC)",
+        generate() {
+          const q1 = randInt(2, 6), q2 = randInt(2, 5), r = pick([0.1, 0.2, 0.3, 0.5]);
+          const num = 8.99e9 * (q1 * 1e-6) * (q2 * 1e-6), rSq = roundTo(r * r, 4), F = num / rSq;
+          return {
+            type: "numeric", unitLabel: "N", answer: roundTo(F, 2),
+            prompt: `Two point charges of <strong>+${q1} &mu;C</strong> and <strong>+${q2} &mu;C</strong> are <strong>${r} m</strong> apart. Calculate the electrostatic force between them. (k<sub>e</sub> = 8.99 &times; 10<sup>9</sup> N&middot;m<sup>2</sup>/C<sup>2</sup>)`,
+            hint: `Convert &mu;C to C (&times; 10<sup>&minus;6</sup>) and apply F = k<sub>e</sub>|q<sub>1</sub>q<sub>2</sub>|/r<sup>2</sup>.`,
+            steps: qSteps(
+              `q<sub>1</sub> = <strong>${q1} &mu;C</strong>, q<sub>2</sub> = <strong>${q2} &mu;C</strong>, r = <strong>${r} m</strong>, k<sub>e</sub> = <strong>8.99 &times; 10<sup>9</sup> N&middot;m<sup>2</sup>/C<sup>2</sup></strong>. Unknown: <strong>F<sub>e</sub> = ?</strong>`,
+              `q<sub>1</sub> = <strong>${q1} &times; 10<sup>&minus;6</sup> C</strong>, q<sub>2</sub> = <strong>${q2} &times; 10<sup>&minus;6</sup> C</strong>.`,
+              `<strong>F<sub>e</sub> = k<sub>e</sub>|q<sub>1</sub>q<sub>2</sub>| / r<sup>2</sup></strong>`,
+              `F<sub>e</sub> is already isolated.`,
+              `F<sub>e</sub> = (8.99 &times; 10<sup>9</sup>)(${q1} &times; 10<sup>&minus;6</sup>)(${q2} &times; 10<sup>&minus;6</sup>) / (${r})<sup>2</sup>`,
+              `1. Numerator = <strong>${roundTo(num, 5)} N&middot;m<sup>2</sup></strong><br>2. r<sup>2</sup> = <strong>${rSq} m<sup>2</sup></strong><br>3. Divide: ${roundTo(num, 5)} / ${rSq} = <strong>${roundTo(F, 4)} N</strong>`,
+              `Unit check: (N&middot;m<sup>2</sup>/C<sup>2</sup>)(C<sup>2</sup>)/m<sup>2</sup> = <strong>N</strong>.<br>Final Answer: <strong>${roundTo(F, 2)} N</strong>.`
+            )
+          };
+        }
+      },
+      {
+        id: "em-s4", unit: "em", difficulty: "standard", subtopic: "Magnetic Force on a Wire",
+        generate() {
+          const I = randInt(2, 8), L = pick([0.5, 1.0, 1.5, 2.0]), B = pick([0.2, 0.4, 0.5, 0.8]);
+          const F = I * L * B;
+          return {
+            type: "numeric", unitLabel: "N", answer: roundTo(F, 2),
+            prompt: `A <strong>${L} m</strong> wire carries <strong>${I} A</strong> perpendicular (&theta; = 90&deg;) to a <strong>${B} T</strong> magnetic field. Find the magnetic force on the wire.`,
+            hint: `Use F<sub>B</sub> = I&middot;L&middot;B&middot;sin(90&deg;).`,
+            steps: qSteps(
+              `I = <strong>${I} A</strong>, L = <strong>${L} m</strong>, B = <strong>${B} T</strong>, &theta; = <strong>90&deg;</strong>. Unknown: <strong>F<sub>B</sub> = ?</strong>`,
+              `All values are in base SI units; no conversion is needed.`,
+              `<strong>F<sub>B</sub> = I&middot;L&middot;B&middot;sin(&theta;)</strong>`,
+              `F<sub>B</sub> is already isolated.`,
+              `F<sub>B</sub> = (${I} A)(${L} m)(${B} T)sin(90&deg;)`,
+              `1. sin(90&deg;) = 1<br>2. ${I} &times; ${L} &times; ${B} = <strong>${roundTo(F, 4)} N</strong>`,
+              `Unit check: (A)(m)(N/(A&middot;m)) = <strong>N</strong>.<br>Final Answer: <strong>${roundTo(F, 2)} N</strong>.`
+            )
+          };
+        }
+      },
+      // L3: Challenge / Honors (4)
+      {
+        id: "em-c1", unit: "em", difficulty: "challenge", subtopic: "Combination Circuit Total Current",
+        generate() {
+          const Rs = randInt(2, 6);
+          const [Rp1, Rp2] = pick([[6, 3], [12, 4], [10, 10], [12, 6]]);
+          const Rp = (Rp1 * Rp2) / (Rp1 + Rp2);
+          const Req = Rs + Rp;
+          const I = pick([1, 2, 3]);
+          const V = I * Req;
+          return {
+            type: "numeric", unitLabel: "A", answer: roundTo(I, 2),
+            prompt: `In the combination circuit shown, <strong>R<sub>1</sub> = ${Rs} &Omega;</strong> is in series with a parallel pair (<strong>R<sub>2</sub> = ${Rp1} &Omega;</strong>, <strong>R<sub>3</sub> = ${Rp2} &Omega;</strong>) across a <strong>${V} V</strong> battery. Find the total current leaving the battery.`,
+            svg: SVG.comboCircuit(V, Rs, Rp1, Rp2),
+            hint: `First collapse the parallel pair R<sub>p</sub> = (R<sub>2</sub>R<sub>3</sub>)/(R<sub>2</sub>+R<sub>3</sub>), add R<sub>1</sub>, then I = V / R<sub>eq</sub>.`,
+            steps: qSteps(
+              `V = <strong>${V} V</strong>, R<sub>1</sub> = <strong>${Rs} &Omega;</strong> (series), R<sub>2</sub> = <strong>${Rp1} &Omega;</strong> &amp; R<sub>3</sub> = <strong>${Rp2} &Omega;</strong> (parallel). Unknown: <strong>I<sub>total</sub> = ?</strong>`,
+              `All values are in base SI units; no conversion is needed.`,
+              `<strong>R<sub>p</sub> = (R<sub>2</sub>R<sub>3</sub>)/(R<sub>2</sub> + R<sub>3</sub>)</strong>, <strong>R<sub>eq</sub> = R<sub>1</sub> + R<sub>p</sub></strong>, <strong>I = V / R<sub>eq</sub></strong>`,
+              `I is isolated once R<sub>eq</sub> is found.`,
+              `R<sub>p</sub> = (${Rp1}&times;${Rp2})/(${Rp1}+${Rp2}); R<sub>eq</sub> = ${Rs} + R<sub>p</sub>; I = ${V} / R<sub>eq</sub>`,
+              `1. R<sub>p</sub> = ${Rp1 * Rp2} / ${Rp1 + Rp2} = <strong>${Rp} &Omega;</strong><br>2. R<sub>eq</sub> = ${Rs} + ${Rp} = <strong>${Req} &Omega;</strong><br>3. I = ${V} / ${Req} = <strong>${roundTo(I, 2)} A</strong>`,
+              `Unit check: V / &Omega; = <strong>A</strong>.<br>Final Answer: <strong>${roundTo(I, 2)} A</strong>.`
+            )
+          };
+        }
+      },
+      {
+        id: "em-c2", unit: "em", difficulty: "challenge", subtopic: "Combination Circuit Power in R₁",
+        generate() {
+          const Rs = randInt(2, 6);
+          const [Rp1, Rp2] = pick([[6, 3], [12, 4], [10, 10], [12, 6]]);
+          const Rp = (Rp1 * Rp2) / (Rp1 + Rp2);
+          const Req = Rs + Rp;
+          const I = pick([1.5, 2, 3]);
+          const V = I * Req;
+          const P1 = I * I * Rs;
+          return {
+            type: "numeric", unitLabel: "W", answer: roundTo(P1, 2),
+            prompt: `In the combination circuit shown (<strong>V = ${V} V</strong>, <strong>R<sub>1</sub> = ${Rs} &Omega;</strong>, <strong>R<sub>2</sub> = ${Rp1} &Omega;</strong>, <strong>R<sub>3</sub> = ${Rp2} &Omega;</strong>), how much <strong>power</strong> is dissipated specifically by resistor <strong>R<sub>1</sub></strong>?`,
+            svg: SVG.comboCircuit(V, Rs, Rp1, Rp2),
+            hint: `Find R<sub>eq</sub> and total current I (which flows fully through R<sub>1</sub>), then compute P<sub>1</sub> = I<sup>2</sup>R<sub>1</sub>.`,
+            steps: qSteps(
+              `V = <strong>${V} V</strong>, R<sub>1</sub> = <strong>${Rs} &Omega;</strong>, R<sub>2</sub> = <strong>${Rp1} &Omega;</strong>, R<sub>3</sub> = <strong>${Rp2} &Omega;</strong>. Unknown: <strong>P<sub>1</sub> = ?</strong>`,
+              `All values are in base SI units; no conversion is needed.`,
+              `<strong>R<sub>eq</sub> = R<sub>1</sub> + (R<sub>2</sub>R<sub>3</sub>)/(R<sub>2</sub>+R<sub>3</sub>)</strong>, <strong>I = V / R<sub>eq</sub></strong>, <strong>P<sub>1</sub> = I<sup>2</sup>R<sub>1</sub></strong>`,
+              `Solve sequentially for R<sub>eq</sub>, then I, then P<sub>1</sub>.`,
+              `I = ${V} / (${Rs} + ${Rp}); P<sub>1</sub> = I<sup>2</sup>(${Rs} &Omega;)`,
+              `1. R<sub>p</sub> = <strong>${Rp} &Omega;</strong> &rarr; R<sub>eq</sub> = <strong>${Req} &Omega;</strong><br>2. I = ${V} / ${Req} = <strong>${I} A</strong><br>3. P<sub>1</sub> = (${I})<sup>2</sup> &times; ${Rs} = ${I * I} &times; ${Rs} = <strong>${roundTo(P1, 2)} W</strong>`,
+              `Unit check: A<sup>2</sup>&middot;&Omega; = <strong>W</strong>.<br>Final Answer: <strong>${roundTo(P1, 2)} W</strong> (less than total battery power ${roundTo(V * I, 2)} W).`
+            )
+          };
+        }
+      },
+      {
+        id: "em-c3", unit: "em", difficulty: "challenge", subtopic: "Coulomb's Law Combined Scaling",
+        generate() {
+          return {
+            type: "mcq", correctIndex: 2,
+            prompt: `Two point charges repel with a force of <strong>12 N</strong>. If <strong>one</strong> charge is doubled (2q<sub>1</sub>) AND the distance between them is <strong>halved</strong> (r/2), what is the new force?`,
+            options: [`24 N`, `48 N`, `96 N`, `6 N`],
+            hint: `Doubling q<sub>1</sub> multiplies F by 2; halving r multiplies F by 1/(1/2)<sup>2</sup> = 4.`,
+            steps: cSteps(
+              `<strong>Coulomb's Law</strong>: F = k<sub>e</sub>|q<sub>1</sub>q<sub>2</sub>| / r<sup>2</sup>.`,
+              `1. Doubling q<sub>1</sub> multiplies the numerator by <strong>2</strong>.<br>2. Halving r replaces r<sup>2</sup> with (r/2)<sup>2</sup> = r<sup>2</sup>/4, which multiplies F by <strong>4</strong>.<br>3. Combined factor: 2 &times; 4 = <strong>8</strong> &rarr; F<sub>new</sub> = 8 &times; 12 N = <strong>96 N</strong>.`,
+              `Option C is correct: 96 N.`,
+              `• A only doubles F.<br>• B only applies the distance factor (4&times;).<br>• D divides instead of multiplying.`
+            )
+          };
+        }
+      },
+      {
+        id: "em-c4", unit: "em", difficulty: "challenge", subtopic: "Magnetic Force Parallel Trap",
+        generate() {
+          return {
+            type: "mcq", correctIndex: 1,
+            prompt: `A proton enters a strong uniform magnetic field moving <strong>parallel</strong> to the magnetic field lines (&theta; = 0&deg;). What is the magnetic force on the proton?`,
+            options: [
+              `Maximum force perpendicular to the field`,
+              `Zero`,
+              `Force in the same direction as its velocity`,
+              `Force opposite to its velocity`
+            ],
+            hint: `Evaluate sin(0&deg;) in F<sub>B</sub> = |q|vBsin(&theta;).`,
+            steps: cSteps(
+              `Magnetic force on a moving charge: <strong>F<sub>B</sub> = |q|vBsin(&theta;)</strong>.`,
+              `1. Parallel motion means &theta; = 0&deg;.<br>2. sin(0&deg;) = 0, so F<sub>B</sub> = <strong>0 N</strong>.`,
+              `Option B is correct: zero magnetic force.`,
+              `• A occurs when &theta; = 90&deg;.<br>• C and D are always impossible because magnetic force is never parallel to velocity.`
+            )
+          };
+        }
+      }
+    ];
+
+    /*************************************************************************
+     * SAFE QUESTION GENERATOR WITH ERROR BOUNDARY & DETERMINISTIC FALLBACK
+     *************************************************************************/
+    function safeGenerateQuestion(template) {
+      try {
+        const q = template.generate();
+        if (!q || !q.prompt || !Array.isArray(q.steps) || q.steps.length === 0) {
+          throw new Error("Invalid question schema");
+        }
+        if (q.type === "numeric" && !Number.isFinite(q.answer)) {
+          throw new Error("Non-finite numeric answer");
+        }
+        if (q.type === "mcq" && (!Array.isArray(q.options) || q.correctIndex < 0 || q.correctIndex >= q.options.length)) {
+          throw new Error("Invalid MCQ options");
+        }
+        return {
+          id: template.id,
+          unit: template.unit,
+          difficulty: template.difficulty,
+          subtopic: template.subtopic,
+          ...q
+        };
+      } catch (err) {
+        return {
+          id: "fallback-1",
+          unit: template?.unit || "kinematics",
+          difficulty: template?.difficulty || "foundational",
+          subtopic: "Core Kinematics",
+          type: "numeric",
+          unitLabel: "m/s",
+          answer: 20,
+          prompt: "A cart starts from rest and accelerates uniformly at <strong>4 m/s<sup>2</sup></strong> for <strong>5 s</strong>. What is its final velocity?",
+          hint: "Use v<sub>f</sub> = v<sub>i</sub> + a&middot;t.",
+          steps: qSteps(
+            "v<sub>i</sub> = 0 m/s, a = 4 m/s<sup>2</sup>, t = 5 s. Unknown: v<sub>f</sub> = ?",
+            "All values are in base SI units.",
+            "<strong>v<sub>f</sub> = v<sub>i</sub> + a&middot;t</strong>",
+            "v<sub>f</sub> is already isolated.",
+            "v<sub>f</sub> = 0 + (4 m/s<sup>2</sup>)(5 s)",
+            "4 &times; 5 = <strong>20 m/s</strong>",
+            "Unit check: (m/s<sup>2</sup>)(s) = <strong>m/s</strong>. Final Answer: <strong>20 m/s</strong>."
+          )
+        };
+      }
+    }
+
+    /*************************************************************************
+     * APPLICATION STATE & CONTROLLER
+     *************************************************************************/
+    const defaultStats = () => ({
+      units: {
+        kinematics: { attempted: 0, correct: 0 },
+        forces: { attempted: 0, correct: 0 },
+        energy: { attempted: 0, correct: 0 },
+        em: { attempted: 0, correct: 0 }
+      },
+      difficulties: {
+        foundational: { attempted: 0, correct: 0 },
+        standard: { attempted: 0, correct: 0 },
+        challenge: { attempted: 0, correct: 0 }
+      },
+      pastQuizzes: []
+    });
+
+    const app = {
+      view: "home",
+      selectedUnits: ["kinematics", "forces", "energy", "em"],
+      difficultyMode: "balanced",
+      selectedDifficulties: ["foundational", "standard", "challenge"],
+      stats: defaultStats(),
+      isSubmitting: false,
+
+      quiz: {
+        questions: [],
+        answers: {},
+        flagged: {},
+        inputError: "",
+        currentIndex: 0,
+        timeRemaining: 1800,
+        timeElapsed: 0,
+        paused: false,
+        timerId: null,
+        results: null
+      },
+
+      practice: {
+        queue: [],
+        currentQuestion: null,
+        userAnswer: null,
+        inputError: "",
+        checked: false,
+        isCorrect: false,
+        showHint: false,
+        sessionAttempted: 0,
+        sessionCorrect: 0
+      },
+
+      init() {
+        this.loadStats();
+        this.updateSyncNavDot();
+        this.render();
+      },
+
+      loadStats() {
+        try {
+          const raw = safeStorage.get(STORAGE_STATS_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== "object") return;
+          const base = defaultStats();
+          for (const k of Object.keys(base.units)) {
+            if (parsed.units?.[k]) {
+              base.units[k].attempted = Math.max(0, Number(parsed.units[k].attempted) || 0);
+              base.units[k].correct = Math.max(0, Number(parsed.units[k].correct) || 0);
+            }
+          }
+          for (const k of Object.keys(base.difficulties)) {
+            if (parsed.difficulties?.[k]) {
+              base.difficulties[k].attempted = Math.max(0, Number(parsed.difficulties[k].attempted) || 0);
+              base.difficulties[k].correct = Math.max(0, Number(parsed.difficulties[k].correct) || 0);
+            }
+          }
+          if (Array.isArray(parsed.pastQuizzes)) {
+            base.pastQuizzes = parsed.pastQuizzes.slice(0, 12);
+          }
+          this.stats = base;
+        } catch (e) {
+          this.stats = defaultStats();
+        }
+      },
+
+      saveStats() {
+        try {
+          safeStorage.set(STORAGE_STATS_KEY, JSON.stringify(this.stats));
+        } catch (e) {}
+      },
+
+      recordAnswerStat(unitId, diffId, isCorrect) {
+        if (this.stats.units[unitId]) {
+          this.stats.units[unitId].attempted += 1;
+          if (isCorrect) this.stats.units[unitId].correct += 1;
+        }
+        if (this.stats.difficulties[diffId]) {
+          this.stats.difficulties[diffId].attempted += 1;
+          if (isCorrect) this.stats.difficulties[diffId].correct += 1;
+        }
+        this.saveStats();
+      },
+
+      evaluateAnswer(q, rawVal) {
+        if (rawVal === null || rawVal === undefined || String(rawVal).trim() === "") return false;
+        if (q.type === "mcq") return Number(rawVal) === q.correctIndex;
+        const parsed = parseNumericInput(rawVal);
+        if (!parsed.ok) return false;
+        const target = q.answer;
+        const tol = target === 0 ? 0.05 : Math.max(Math.abs(target) * 0.02, 0.05);
+        return Math.abs(parsed.value - target) <= tol;
+      },
+
+      /***********************************************************************
+       * MODALS & GLOBAL ERROR RECOVERY
+       ***********************************************************************/
+      openModal(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.add("open");
+      },
+      closeModal(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove("open");
+      },
+      showDialog(title, message, confirmLabel, onConfirm) {
+        document.getElementById("dialog-title").textContent = title;
+        document.getElementById("dialog-message").textContent = message;
+        const okBtn = document.getElementById("dialog-confirm-btn");
+        const cancelBtn = document.getElementById("dialog-cancel-btn");
+        okBtn.textContent = confirmLabel || "Confirm";
+        okBtn.onclick = () => { this.closeModal("dialog-modal"); if (onConfirm) onConfirm(); };
+        cancelBtn.onclick = () => this.closeModal("dialog-modal");
+        this.openModal("dialog-modal");
+      },
+      showGlobalError(msg) {
+        const b = document.getElementById("global-error-banner");
+        const t = document.getElementById("global-error-text");
+        if (t) t.textContent = msg || "An unexpected error occurred. Your saved progress is safe.";
+        if (b) b.classList.add("visible");
+      },
+      dismissGlobalError() {
+        const b = document.getElementById("global-error-banner");
+        if (b) b.classList.remove("visible");
+      },
+      recoverFromError() {
+        this.stopTimer();
+        this.isSubmitting = false;
+        this.view = "home";
+        this.dismissGlobalError();
+        this.render();
+      },
+
+      /***********************************************************************
+       * SETUP CONTROLS (UNITS & DIFFICULTIES)
+       ***********************************************************************/
+      toggleUnit(uid) {
+        if (this.selectedUnits.includes(uid)) {
+          if (this.selectedUnits.length > 1) {
+            this.selectedUnits = this.selectedUnits.filter(id => id !== uid);
+          }
+        } else {
+          this.selectedUnits.push(uid);
+        }
+        this.render();
+      },
+      selectAllUnits() {
+        this.selectedUnits = UNITS.map(u => u.id);
+        this.render();
+      },
+      setDifficultyMode(mode) {
+        this.difficultyMode = mode;
+        if (mode === "balanced") {
+          this.selectedDifficulties = ["foundational", "standard", "challenge"];
+        }
+        this.render();
+      },
+      toggleDifficulty(did) {
+        this.difficultyMode = "custom";
+        if (this.selectedDifficulties.includes(did)) {
+          if (this.selectedDifficulties.length > 1) {
+            this.selectedDifficulties = this.selectedDifficulties.filter(id => id !== did);
+          }
+        } else {
+          this.selectedDifficulties.push(did);
+        }
+        this.render();
+      },
+
+      /***********************************************************************
+       * 30-MINUTE QUIZ MODE
+       ***********************************************************************/
+      startQuizMode() {
+        this.stopTimer();
+        this.isSubmitting = false;
+        const chosen = [];
+        const unitPool = QUESTION_TEMPLATES.filter(t => this.selectedUnits.includes(t.unit));
+
+        if (this.difficultyMode === "balanced") {
+          const targets = [
+            { diff: "foundational", count: 4 },
+            { diff: "standard", count: 5 },
+            { diff: "challenge", count: 3 }
+          ];
+          for (const { diff, count } of targets) {
+            const pool = shuffle(unitPool.filter(t => t.difficulty === diff));
+            for (let i = 0; i < count; i++) {
+              chosen.push(pool[i % pool.length]);
+            }
+          }
+        } else {
+          const pool = shuffle(unitPool.filter(t => this.selectedDifficulties.includes(t.difficulty)));
+          for (let i = 0; i < 12; i++) {
+            chosen.push(pool[i % pool.length]);
+          }
+        }
+
+        this.quiz = {
+          questions: shuffle(chosen).map(safeGenerateQuestion),
+          answers: {},
+          flagged: {},
+          inputError: "",
+          currentIndex: 0,
+          timeRemaining: 1800,
+          timeElapsed: 0,
+          paused: false,
+          timerId: null,
+          results: null
+        };
+        this.view = "quiz";
+        this.startTimer();
+        this.render();
+      },
+
+      startTimer() {
+        this.stopTimer();
+        this.quiz.timerId = setInterval(() => {
+          if (this.view !== "quiz" || this.quiz.paused) return;
+          this.quiz.timeRemaining -= 1;
+          this.quiz.timeElapsed += 1;
+          const el = document.getElementById("nav-timer-text");
+          const pill = document.getElementById("nav-timer");
+          if (el) el.textContent = formatTime(this.quiz.timeRemaining);
+          if (pill) {
+            if (this.quiz.timeRemaining <= 300) pill.classList.add("low-time");
+            else pill.classList.remove("low-time");
+          }
+          if (this.quiz.timeRemaining <= 0) {
+            this.submitQuiz(true);
+          }
+        }, 1000);
+      },
+
+      stopTimer() {
+        if (this.quiz.timerId !== null) {
+          clearInterval(this.quiz.timerId);
+          this.quiz.timerId = null;
+        }
+      },
+
+      togglePause() {
+        if (this.view !== "quiz") return;
+        this.quiz.paused = !this.quiz.paused;
+        this.render();
+      },
+
+      toggleFlag() {
+        const idx = this.quiz.currentIndex;
+        this.quiz.flagged[idx] = !this.quiz.flagged[idx];
+        this.render();
+      },
+
+      setQuizAnswer(val) {
+        const idx = this.quiz.currentIndex;
+        const q = this.quiz.questions[idx];
+        this.quiz.answers[idx] = val;
+        if (q.type === "mcq") {
+          this.quiz.inputError = "";
+          this.render();
+        } else {
+          const trimmed = String(val).trim();
+          const errEl = document.getElementById("quiz-inline-err");
+          if (trimmed === "") {
+            this.quiz.inputError = "";
+            if (errEl) { errEl.style.display = "none"; errEl.textContent = ""; }
+          } else {
+            const parsed = parseNumericInput(trimmed);
+            this.quiz.inputError = parsed.ok ? "" : parsed.error;
+            if (errEl) {
+              errEl.style.display = parsed.ok ? "none" : "block";
+              errEl.textContent = parsed.ok ? "" : parsed.error;
+            }
+          }
+          const pill = document.getElementById(`q-pill-${idx}`);
+          if (pill) {
+            if (trimmed !== "") pill.classList.add("answered");
+            else pill.classList.remove("answered");
+          }
+        }
+      },
+
+      goToQuizQuestion(idx) {
+        if (idx >= 0 && idx < this.quiz.questions.length) {
+          this.quiz.currentIndex = idx;
+          this.quiz.inputError = "";
+          this.render();
+        }
+      },
+
+      confirmSubmitQuiz() {
+        if (this.isSubmitting) return;
+        const total = this.quiz.questions.length;
+        const answered = Object.values(this.quiz.answers).filter(v => v !== null && v !== undefined && String(v).trim() !== "").length;
+        const flaggedCount = Object.values(this.quiz.flagged).filter(Boolean).length;
+        if (answered < total || flaggedCount > 0) {
+          const parts = [];
+          if (answered < total) parts.push(`You have answered ${answered} of ${total} questions.`);
+          if (flaggedCount > 0) parts.push(`You have ${flaggedCount} flagged question(s).`);
+          this.showDialog("Submit Quiz?", parts.join(" ") + " Unanswered questions will be marked incorrect.", "Submit Quiz", () => this.submitQuiz(false));
+        } else {
+          this.submitQuiz(false);
+        }
+      },
+
+      submitQuiz(autoSubmitted = false) {
+        if (this.isSubmitting) return;
+        this.isSubmitting = true;
+        this.stopTimer();
+
+        let score = 0;
+        const unitBreakdown = {};
+        const difficultyBreakdown = {};
+
+        this.quiz.questions.forEach((q, idx) => {
+          const ok = this.evaluateAnswer(q, this.quiz.answers[idx]);
+          if (ok) score++;
+          if (!unitBreakdown[q.unit]) unitBreakdown[q.unit] = { correct: 0, total: 0 };
+          unitBreakdown[q.unit].total++;
+          if (ok) unitBreakdown[q.unit].correct++;
+
+          if (!difficultyBreakdown[q.difficulty]) difficultyBreakdown[q.difficulty] = { correct: 0, total: 0 };
+          difficultyBreakdown[q.difficulty].total++;
+          if (ok) difficultyBreakdown[q.difficulty].correct++;
+
+          this.recordAnswerStat(q.unit, q.difficulty, ok);
+        });
+
+        const total = this.quiz.questions.length;
+        const percentage = Math.round((score / total) * 100);
+
+        this.stats.pastQuizzes.unshift({
+          date: new Date().toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+          score,
+          total,
+          percentage,
+          timeSeconds: this.quiz.timeElapsed
+        });
+        if (this.stats.pastQuizzes.length > 12) this.stats.pastQuizzes = this.stats.pastQuizzes.slice(0, 12);
+        this.saveStats();
+
+        const payload = this.buildQuizPayload(score, total, percentage, unitBreakdown, difficultyBreakdown);
+        const hasWebhook = isValidWebhookUrl(this.getWebhookUrl());
+
+        this.quiz.results = {
+          score,
+          total,
+          percentage,
+          unitBreakdown,
+          difficultyBreakdown,
+          autoSubmitted,
+          payload,
+          syncStatus: hasWebhook ? "syncing" : "unconfigured"
+        };
+
+        this.view = "results";
+        this.isSubmitting = false;
+        this.render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+
+        if (hasWebhook) this.syncQuizResults();
+      },
+
+      /***********************************************************************
+       * TOPIC PRACTICE MODE
+       ***********************************************************************/
+      startPracticeMode() {
+        this.stopTimer();
+        const allowedDiffs = this.difficultyMode === "balanced"
+          ? ["foundational", "standard", "challenge"]
+          : this.selectedDifficulties;
+        const pool = QUESTION_TEMPLATES.filter(t =>
+          this.selectedUnits.includes(t.unit) && allowedDiffs.includes(t.difficulty)
+        );
+        this.practice = {
+          queue: shuffle(pool),
+          currentQuestion: null,
+          userAnswer: null,
+          inputError: "",
+          checked: false,
+          isCorrect: false,
+          showHint: false,
+          sessionAttempted: 0,
+          sessionCorrect: 0
+        };
+        this.view = "practice";
+        this.nextPracticeQuestion();
+      },
+
+      nextPracticeQuestion() {
+        if (this.practice.queue.length === 0) {
+          const allowedDiffs = this.difficultyMode === "balanced"
+            ? ["foundational", "standard", "challenge"]
+            : this.selectedDifficulties;
+          this.practice.queue = shuffle(QUESTION_TEMPLATES.filter(t =>
+            this.selectedUnits.includes(t.unit) && allowedDiffs.includes(t.difficulty)
+          ));
+        }
+        const tpl = this.practice.queue.pop();
+        this.practice.currentQuestion = safeGenerateQuestion(tpl);
+        this.practice.userAnswer = null;
+        this.practice.inputError = "";
+        this.practice.checked = false;
+        this.practice.isCorrect = false;
+        this.practice.showHint = false;
+        this.render();
+      },
+
+      setPracticeAnswer(val) {
+        if (this.practice.checked) return;
+        this.practice.userAnswer = val;
+        this.practice.inputError = "";
+        this.render();
+      },
+
+      togglePracticeHint() {
+        this.practice.showHint = !this.practice.showHint;
+        this.render();
+      },
+
+      checkPracticeAnswer() {
+        if (this.practice.checked) return;
+        const q = this.practice.currentQuestion;
+        if (q.type === "numeric") {
+          const inp = document.getElementById("practice-num-input");
+          const raw = inp ? inp.value : this.practice.userAnswer;
+          const parsed = parseNumericInput(raw);
+          if (!parsed.ok) {
+            this.practice.userAnswer = raw;
+            this.practice.inputError = parsed.error;
+            this.render();
+            return;
+          }
+          this.practice.userAnswer = raw;
+          this.practice.inputError = "";
+        } else if (this.practice.userAnswer === null || this.practice.userAnswer === undefined) {
+          this.practice.inputError = "Please select an option first.";
+          this.render();
+          return;
+        }
+
+        const ok = this.evaluateAnswer(q, this.practice.userAnswer);
+        this.practice.checked = true;
+        this.practice.isCorrect = ok;
+        this.practice.sessionAttempted += 1;
+        if (ok) this.practice.sessionCorrect += 1;
+        this.recordAnswerStat(q.unit, q.difficulty, ok);
+        this.render();
+      },
+
+      /***********************************************************************
+       * GOOGLE SHEETS WEBHOOK SYNC (12s TIMEOUT + VALIDATION)
+       ***********************************************************************/
+      getWebhookUrl() {
+        const saved = safeStorage.get(STORAGE_WEBHOOK_KEY);
+        if (saved && saved.trim()) return saved.trim();
+        return (DEFAULT_WEBHOOK_URL || "").trim();
+      },
+
+      updateSyncNavDot() {
+        const dot = document.getElementById("nav-sync-dot");
+        if (!dot) return;
+        dot.className = isValidWebhookUrl(this.getWebhookUrl()) ? "dot dot-green" : "dot dot-gray";
+      },
+
+      openSyncModal() {
+        const url = this.getWebhookUrl();
+        document.getElementById("sync-url-input").value = url;
+        const pill = document.getElementById("sync-status-pill");
+        const active = isValidWebhookUrl(url);
+        pill.textContent = active ? "Active" : "Not Configured";
+        pill.className = active ? "badge badge-ok" : "badge";
+        const fb = document.getElementById("sync-modal-feedback");
+        fb.style.display = "none";
+        this.openModal("sync-modal");
+      },
+
+      showSyncFeedback(msg, isErr = false) {
+        const fb = document.getElementById("sync-modal-feedback");
+        fb.className = isErr ? "banner banner-err" : "banner banner-ok";
+        fb.style.marginBottom = "12px";
+        fb.textContent = msg;
+        fb.style.display = "flex";
+      },
+
+      saveWebhookUrl() {
+        const val = (document.getElementById("sync-url-input").value || "").trim();
+        if (val && !isValidWebhookUrl(val)) {
+          this.showSyncFeedback("Invalid URL. It must start with https://", true);
+          return;
+        }
+        if (val) safeStorage.set(STORAGE_WEBHOOK_KEY, val);
+        else safeStorage.remove(STORAGE_WEBHOOK_KEY);
+        this.updateSyncNavDot();
+        const active = isValidWebhookUrl(this.getWebhookUrl());
+        const pill = document.getElementById("sync-status-pill");
+        pill.textContent = active ? "Active" : "Not Configured";
+        pill.className = active ? "badge badge-ok" : "badge";
+        this.showSyncFeedback(active ? "Webhook URL saved. Auto-sync is active." : "Saved URL cleared.");
+        if (this.view === "results") this.render();
+      },
+
+      clearWebhookUrl() {
+        document.getElementById("sync-url-input").value = "";
+        safeStorage.remove(STORAGE_WEBHOOK_KEY);
+        this.updateSyncNavDot();
+        const active = isValidWebhookUrl(this.getWebhookUrl());
+        const pill = document.getElementById("sync-status-pill");
+        pill.textContent = active ? "Active" : "Not Configured";
+        pill.className = active ? "badge badge-ok" : "badge";
+        this.showSyncFeedback(active ? "Cleared browser override; using DEFAULT_WEBHOOK_URL." : "Webhook URL cleared.");
+        if (this.view === "results") this.render();
+      },
+
+      async postWebhook(payload, overrideUrl = null) {
+        const url = (overrideUrl !== null ? overrideUrl : this.getWebhookUrl()).trim();
+        if (!isValidWebhookUrl(url)) throw new Error("Invalid or missing https:// webhook URL");
+        const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const timer = controller ? setTimeout(() => controller.abort(), 12000) : null;
+        try {
+          await fetch(url, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify(payload),
+            signal: controller ? controller.signal : undefined
+          });
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
+      },
+
+      async sendTestWebhook() {
+        const inputVal = (document.getElementById("sync-url-input").value || this.getWebhookUrl()).trim();
+        if (!isValidWebhookUrl(inputVal)) {
+          this.showSyncFeedback("Please enter a valid https:// Google Apps Script Web App URL first.", true);
+          return;
+        }
+        const btn = document.getElementById("sync-test-btn");
+        btn.disabled = true;
+        this.showSyncFeedback("Sending test row...");
+        try {
+          await this.postWebhook({
+            timestamp: new Date().toISOString(),
+            isTest: true,
+            score: 12,
+            total: 12,
+            percentage: 100,
+            timeSpent: "00:00",
+            unitBreakdown: { kinematics: { correct: 3, total: 3 } },
+            difficultyBreakdown: { foundational: { correct: 4, total: 4 } },
+            missedQuestions: []
+          }, inputVal);
+          this.showSyncFeedback("Test row sent! Check your Google Sheet to verify.");
+        } catch (err) {
+          this.showSyncFeedback("Could not reach webhook (timeout or offline). Check URL and connection.", true);
+        } finally {
+          btn.disabled = false;
+        }
+      },
+
+      buildQuizPayload(score, total, percentage, unitBreakdown, difficultyBreakdown) {
+        const missedQuestions = [];
+        this.quiz.questions.forEach((q, idx) => {
+          const val = this.quiz.answers[idx];
+          if (!this.evaluateAnswer(q, val)) {
+            const ansText = (val === undefined || val === null || String(val).trim() === "")
+              ? "No answer"
+              : (q.type === "mcq" ? String.fromCharCode(65 + Number(val)) : `${val} ${q.unitLabel}`);
+            const corrText = q.type === "mcq" ? String.fromCharCode(65 + q.correctIndex) : `${q.answer} ${q.unitLabel}`;
+            missedQuestions.push(`[${UNIT_MAP[q.unit].short} | ${DIFF_MAP[q.difficulty].label}] ${q.subtopic} (Ans: ${ansText}, Correct: ${corrText})`);
+          }
+        });
+        return {
+          timestamp: new Date().toISOString(),
+          isTest: false,
+          score,
+          total,
+          percentage,
+          timeSpent: formatTime(this.quiz.timeElapsed),
+          unitBreakdown,
+          difficultyBreakdown,
+          missedQuestions
+        };
+      },
+
+      async syncQuizResults() {
+        if (!this.quiz.results?.payload) return;
+        const url = this.getWebhookUrl();
+        if (!isValidWebhookUrl(url)) {
+          this.quiz.results.syncStatus = "unconfigured";
+          if (this.view === "results") this.render();
+          return;
+        }
+        this.quiz.results.syncStatus = "syncing";
+        if (this.view === "results") this.render();
+        try {
+          await this.postWebhook(this.quiz.results.payload, url);
+          this.quiz.results.syncStatus = "synced";
+        } catch (err) {
+          this.quiz.results.syncStatus = "error";
+        }
+        if (this.view === "results") this.render();
+      },
+
+      /***********************************************************************
+       * NAVIGATION & DASHBOARD MODAL
+       ***********************************************************************/
+      confirmNavigateHome() {
+        if (this.view === "home") return;
+        if (this.view === "quiz") {
+          this.showDialog("Leave 30-Minute Quiz?", "Your current quiz progress will be lost.", "Leave Quiz", () => {
+            this.stopTimer();
+            this.view = "home";
+            this.render();
+          });
+        } else {
+          this.stopTimer();
+          this.view = "home";
+          this.render();
+        }
+      },
+
+      confirmResetStats() {
+        this.showDialog("Reset All Progress?", "This clears your accuracy stats and quiz history on this device.", "Reset Stats", () => {
+          this.stats = defaultStats();
+          this.saveStats();
+          this.renderDashboardModalBody();
+          this.render();
+        });
+      },
+
+      openDashboardModal() {
+        this.renderDashboardModalBody();
+        this.openModal("dashboard-modal");
+      },
+
+      renderDashboardModalBody() {
+        const note = document.getElementById("dash-storage-note");
+        if (note) {
+          note.textContent = safeStorage.isPersistent()
+            ? "Saved locally in this browser"
+            : "In-memory session mode (localStorage unavailable)";
+        }
+        const totA = Object.values(this.stats.units).reduce((s, u) => s + u.attempted, 0);
+        const totC = Object.values(this.stats.units).reduce((s, u) => s + u.correct, 0);
+        const pct = totA > 0 ? Math.round((totC / totA) * 100) : null;
+
+        document.getElementById("dashboard-body").innerHTML = `
+          <div class="banner banner-neutral" style="margin-bottom:18px;">
+            <div>
+              <div class="kicker">Overall Accuracy</div>
+              <div style="font-size:1.6rem;font-weight:800;color:var(--text);">${pct !== null ? pct + "%" : "—"}</div>
+            </div>
+            <div style="text-align:right;font-size:0.82rem;">
+              <div><strong>${totC}</strong> / <strong>${totA}</strong> questions correct</div>
+              <div><strong>${this.stats.pastQuizzes.length}</strong> completed 30-min quizzes</div>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-bottom:18px;">
+            <div>
+              <div class="kicker" style="margin-bottom:10px;">Accuracy by Unit</div>
+              ${UNITS.map(u => {
+                const st = this.stats.units[u.id];
+                const p = st.attempted > 0 ? Math.round((st.correct / st.attempted) * 100) : 0;
+                return `<div style="margin-bottom:10px;">
+                  <div style="display:flex;justify-content:space-between;font-size:0.8rem;margin-bottom:4px;">
+                    <strong>${u.name}</strong>
+                    <span style="color:var(--text-soft);">${st.attempted > 0 ? `${p}% (${st.correct}/${st.attempted})` : "—"}</span>
+                  </div>
+                  <div class="bar-track"><div class="bar-fill" style="width:${p}%;background:${u.color};"></div></div>
+                </div>`;
+              }).join("")}
+            </div>
+            <div>
+              <div class="kicker" style="margin-bottom:10px;">Accuracy by Difficulty</div>
+              ${DIFFICULTIES.map(d => {
+                const st = this.stats.difficulties[d.id];
+                const p = st.attempted > 0 ? Math.round((st.correct / st.attempted) * 100) : 0;
+                return `<div style="margin-bottom:10px;">
+                  <div style="display:flex;justify-content:space-between;font-size:0.8rem;margin-bottom:4px;">
+                    <strong>${d.label}</strong>
+                    <span style="color:var(--text-soft);">${st.attempted > 0 ? `${p}% (${st.correct}/${st.attempted})` : "—"}</span>
+                  </div>
+                  <div class="bar-track"><div class="bar-fill" style="width:${p}%;background:${d.color};"></div></div>
+                </div>`;
+              }).join("")}
+            </div>
+          </div>
+
+          <div class="kicker" style="margin-bottom:8px;">Recent 30-Minute Quizzes</div>
+          ${this.stats.pastQuizzes.length === 0
+            ? `<div style="font-size:0.84rem;color:var(--text-soft);padding:14px;background:var(--surface-alt);border-radius:10px;">No completed quizzes yet.</div>`
+            : `<div class="grid-2">${this.stats.pastQuizzes.slice(0, 6).map(qz => `
+                <div style="padding:10px 13px;border:1px solid var(--border);border-radius:10px;display:flex;justify-content:space-between;align-items:center;font-size:0.82rem;">
+                  <div><strong>${qz.score}/${qz.total} (${qz.percentage}%)</strong><div style="color:var(--text-soft);font-size:0.74rem;">${escapeHtml(qz.date)} &middot; ${formatTime(qz.timeSeconds)}</div></div>
+                  <span class="badge ${qz.percentage >= 80 ? "badge-ok" : "badge-forces"}">${qz.percentage >= 80 ? "Strong" : "Review"}</span>
+                </div>
+              `).join("")}</div>`
+          }
+        `;
+      },
+
+      /***********************************************************************
+       * RENDERING
+       ***********************************************************************/
+      renderSteps(steps) {
+        if (!Array.isArray(steps)) return "";
+        return `<div class="steps-container">
+          <div class="kicker" style="margin-bottom:4px;">Detailed Step-by-Step Solution</div>
+          ${steps.map((s, i) => `
+            <div class="step-card">
+              <div class="step-num">${i + 1}</div>
+              <div>
+                <div class="step-title">Step ${i + 1}: ${s.title}</div>
+                <div class="step-body">${s.body}</div>
+              </div>
+            </div>
+          `).join("")}
+        </div>`;
+      },
+
+      render() {
+        const timerPill = document.getElementById("nav-timer");
+        const homeBtn = document.getElementById("nav-home-btn");
+        const pauseBtn = document.getElementById("nav-pause-btn");
+
+        if (this.view === "quiz") {
+          timerPill.classList.add("visible");
+          document.getElementById("nav-timer-text").textContent = formatTime(this.quiz.timeRemaining);
+          pauseBtn.textContent = this.quiz.paused ? "Resume" : "Pause";
+          homeBtn.style.display = "inline-flex";
+        } else {
+          timerPill.classList.remove("visible");
+          homeBtn.style.display = this.view === "home" ? "none" : "inline-flex";
+        }
+
+        const root = document.getElementById("app-root");
+        if (this.view === "home") root.innerHTML = this.renderHome();
+        else if (this.view === "quiz") root.innerHTML = this.renderQuiz();
+        else if (this.view === "results") root.innerHTML = this.renderResults();
+        else if (this.view === "practice") root.innerHTML = this.renderPractice();
+      },
+
+      renderHome() {
+        const allUnits = this.selectedUnits.length === UNITS.length;
+        return `
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h1 class="section-title">1. Select Physics 1A Units</h1>
+                <div class="section-sub">Choose any combination of units or select all for a mixed review.</div>
+              </div>
+              <button class="btn btn-sm ${allUnits ? "btn-primary" : "btn-outline"}" onclick="app.selectAllUnits()">All Topics</button>
+            </div>
+            <div class="grid-2" style="margin-bottom:22px;">
+              ${UNITS.map((u, idx) => {
+                const active = this.selectedUnits.includes(u.id);
+                return `<button class="tile ${active ? "active" : ""}" onclick="app.toggleUnit('${u.id}')">
+                  <div class="checkbox-box">${active ? "✓" : ""}</div>
+                  <div>
+                    <div class="kicker">Unit ${idx + 1}</div>
+                    <div style="font-weight:700;font-size:0.95rem;margin:2px 0;">${u.name}</div>
+                    <div style="font-size:0.78rem;color:var(--text-soft);">${u.desc}</div>
+                  </div>
+                </button>`;
+              }).join("")}
+            </div>
+
+            <div class="card-header" style="padding-top:18px;border-top:1px solid var(--border);">
+              <div>
+                <h2 class="section-title" style="font-size:1.15rem;">2. Select Difficulty Tier</h2>
+                <div class="section-sub">Balanced Mix gives 4 Foundational, 5 Standard, and 3 Challenge questions in a 12-question quiz.</div>
+              </div>
+              <button class="btn btn-sm ${this.difficultyMode === "balanced" ? "btn-primary" : "btn-outline"}" onclick="app.setDifficultyMode('balanced')">
+                Balanced Mix (Recommended)
+              </button>
+            </div>
+            <div class="grid-3" style="margin-bottom:24px;">
+              ${DIFFICULTIES.map(d => {
+                const active = this.difficultyMode === "custom" && this.selectedDifficulties.includes(d.id);
+                return `<button class="tile ${active ? "active" : ""}" onclick="app.toggleDifficulty('${d.id}')">
+                  <div class="checkbox-box">${active ? "✓" : ""}</div>
+                  <div>
+                    <span class="badge badge-${d.id}" style="margin-bottom:6px;">${d.level}</span>
+                    <div style="font-weight:700;font-size:0.9rem;">${d.label}</div>
+                    <div style="font-size:0.76rem;color:var(--text-soft);margin-top:3px;">${d.desc}</div>
+                  </div>
+                </button>`;
+              }).join("")}
+            </div>
+
+            <div class="grid-2" style="padding-top:18px;border-top:1px solid var(--border);">
+              <button class="mode-btn mode-btn-primary" onclick="app.startQuizMode()">
+                <div>
+                  <div style="font-weight:800;font-size:1rem;">Start 30-Minute Quiz</div>
+                  <div style="font-size:0.78rem;opacity:0.88;margin-top:3px;">12 questions &middot; 30:00 timer &middot; Unit &amp; difficulty analytics</div>
+                </div>
+                <span style="font-size:1.2rem;font-weight:700;">&rarr;</span>
+              </button>
+              <button class="mode-btn mode-btn-secondary" onclick="app.startPracticeMode()">
+                <div>
+                  <div style="font-weight:800;font-size:1rem;">Topic Practice Mode</div>
+                  <div style="font-size:0.78rem;color:var(--text-soft);margin-top:3px;">Untimed &middot; Instant checking, hints &amp; 7-step solutions</div>
+                </div>
+                <span style="font-size:1.2rem;font-weight:700;color:var(--da-700);">&rarr;</span>
+              </button>
+            </div>
+          </section>
+        `;
+      },
+
+      renderQuiz() {
+        if (this.quiz.paused) {
+          return `<div class="card" style="max-width:480px;margin:40px auto;text-align:center;padding:36px;">
+            <h2 class="section-title" style="margin-bottom:8px;">Quiz Paused</h2>
+            <p class="section-sub" style="margin-bottom:22px;">The timer is paused and questions are hidden until you resume.</p>
+            <button class="btn btn-primary btn-lg" onclick="app.togglePause()">Resume Quiz</button>
+          </div>`;
+        }
+
+        const idx = this.quiz.currentIndex;
+        const q = this.quiz.questions[idx];
+        const unit = UNIT_MAP[q.unit];
+        const diff = DIFF_MAP[q.difficulty];
+        const saved = this.quiz.answers[idx];
+        const isFlagged = Boolean(this.quiz.flagged[idx]);
+
+        return `
+          <div class="q-nav-wrap">
+            <div class="q-pills">
+              ${this.quiz.questions.map((_, i) => {
+                const ans = this.quiz.answers[i] !== undefined && this.quiz.answers[i] !== null && String(this.quiz.answers[i]).trim() !== "";
+                const cls = [
+                  "q-pill",
+                  i === idx ? "current" : (ans ? "answered" : ""),
+                  this.quiz.flagged[i] ? "flagged" : ""
+                ].join(" ");
+                return `<button id="q-pill-${i}" class="${cls}" onclick="app.goToQuizQuestion(${i})" aria-label="Question ${i + 1}">${i + 1}</button>`;
+              }).join("")}
+            </div>
+            <button class="btn btn-dark btn-sm" onclick="app.confirmSubmitQuiz()">Submit Quiz</button>
+          </div>
+
+          <section class="card">
+            <div class="card-header">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="kicker">Question ${idx + 1} of ${this.quiz.questions.length}</span>
+                <span class="badge badge-${q.unit}">${unit.short}</span>
+                <span class="badge badge-${q.difficulty}">${diff.level}: ${diff.label}</span>
+              </div>
+              <button class="btn btn-sm ${isFlagged ? "btn-warn" : "btn-outline"}" onclick="app.toggleFlag()">
+                ${isFlagged ? "★ Flagged" : "☆ Flag for Review"}
+              </button>
+            </div>
+
+            <div style="font-size:1.03rem;line-height:1.6;margin-bottom:14px;">${q.prompt}</div>
+            ${q.svg || ""}
+
+            <div style="margin-top:18px;">
+              ${q.type === "mcq"
+                ? q.options.map((opt, oi) => `
+                    <button class="opt-btn ${saved === oi ? "selected" : ""}" onclick="app.setQuizAnswer(${oi})">
+                      <span class="opt-letter">${String.fromCharCode(65 + oi)}</span>
+                      <span>${opt}</span>
+                    </button>
+                  `).join("")
+                : `<div>
+                    <label class="kicker" style="display:block;margin-bottom:6px;">Your Numerical Answer</label>
+                    <div class="num-input-row">
+                      <input type="text" inputmode="decimal" class="text-input" value="${escapeHtml(saved ?? "")}" oninput="app.setQuizAnswer(this.value)" placeholder="e.g. 12.5" />
+                      <span class="unit-tag">${q.unitLabel}</span>
+                    </div>
+                    <div id="quiz-inline-err" class="inline-err" style="display:${this.quiz.inputError ? "block" : "none"};">${escapeHtml(this.quiz.inputError)}</div>
+                    <div style="font-size:0.76rem;color:var(--text-soft);margin-top:6px;">Round to 2 decimal places (2% tolerance accepted; trailing units ignored).</div>
+                  </div>`
+              }
+            </div>
+
+            <div style="margin-top:26px;padding-top:16px;border-top:1px solid var(--border);display:flex;justify-content:space-between;gap:10px;">
+              <button class="btn btn-outline" onclick="app.goToQuizQuestion(${idx - 1})" ${idx === 0 ? "disabled" : ""}>&larr; Previous</button>
+              ${idx < this.quiz.questions.length - 1
+                ? `<button class="btn btn-primary" onclick="app.goToQuizQuestion(${idx + 1})">Next &rarr;</button>`
+                : `<button class="btn btn-dark" onclick="app.confirmSubmitQuiz()">Finish &amp; Grade Quiz</button>`
+              }
+            </div>
+          </section>
+        `;
+      },
+
+      renderResults() {
+        const r = this.quiz.results;
+        const syncMap = {
+          unconfigured: `<div class="banner banner-neutral"><span><strong>Local Mode</strong> — Add a Google Sheet Web App URL to enable auto-sync.</span><button class="btn btn-sm btn-outline" onclick="app.openSyncModal()">Configure Sync</button></div>`,
+          syncing: `<div class="banner banner-info"><span>Syncing quiz results to Google Sheet...</span></div>`,
+          synced: `<div class="banner banner-ok"><span><strong>Synced to Google Sheet</strong></span><button class="btn btn-sm btn-outline" onclick="app.syncQuizResults()">Resend to Sheet</button></div>`,
+          error: `<div class="banner banner-warn"><span><strong>Offline / Sync Failed</strong> — Click to retry.</span><button class="btn btn-sm btn-primary" onclick="app.syncQuizResults()">Resend to Sheet</button></div>`
+        };
+
+        return `
+          <section class="card">
+            ${syncMap[r.syncStatus] || ""}
+            ${r.autoSubmitted ? `<div class="banner banner-warn">Time expired — your quiz was automatically submitted.</div>` : ""}
+            <div class="card-header" style="padding-bottom:18px;border-bottom:1px solid var(--border);">
+              <div>
+                <div class="kicker" style="color:var(--da-700);">30-Minute Quiz Complete</div>
+                <div style="font-size:1.9rem;font-weight:800;margin:4px 0;">${r.score} / ${r.total} (${r.percentage}%)</div>
+                <div style="font-size:0.86rem;color:var(--text-soft);">Time spent: <strong>${formatTime(this.quiz.timeElapsed)}</strong></div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-primary" onclick="app.startQuizMode()">New 30-Min Quiz</button>
+                <button class="btn btn-outline" onclick="app.confirmNavigateHome()">Home</button>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div>
+                <div class="kicker" style="margin-bottom:10px;">Accuracy by Unit</div>
+                ${Object.entries(r.unitBreakdown).map(([uid, d]) => {
+                  const u = UNIT_MAP[uid], p = Math.round((d.correct / d.total) * 100);
+                  return `<div style="margin-bottom:10px;">
+                    <div style="display:flex;justify-content:space-between;font-size:0.82rem;margin-bottom:4px;">
+                      <strong>${u.name}</strong><span>${d.correct}/${d.total} (${p}%)</span>
+                    </div>
+                    <div class="bar-track"><div class="bar-fill" style="width:${p}%;background:${u.color};"></div></div>
+                  </div>`;
+                }).join("")}
+              </div>
+              <div>
+                <div class="kicker" style="margin-bottom:10px;">Accuracy by Difficulty</div>
+                ${Object.entries(r.difficultyBreakdown).map(([did, d]) => {
+                  const df = DIFF_MAP[did], p = Math.round((d.correct / d.total) * 100);
+                  return `<div style="margin-bottom:10px;">
+                    <div style="display:flex;justify-content:space-between;font-size:0.82rem;margin-bottom:4px;">
+                      <strong>${df.level}: ${df.label}</strong><span>${d.correct}/${d.total} (${p}%)</span>
+                    </div>
+                    <div class="bar-track"><div class="bar-fill" style="width:${p}%;background:${df.color};"></div></div>
+                  </div>`;
+                }).join("")}
+              </div>
+            </div>
+          </section>
+
+          <h2 class="section-title" style="margin:24px 0 14px;">Step-by-Step Solutions</h2>
+          ${this.quiz.questions.map((q, i) => {
+            const val = this.quiz.answers[i];
+            const ok = this.evaluateAnswer(q, val);
+            const u = UNIT_MAP[q.unit], df = DIFF_MAP[q.difficulty];
+            const userText = (val === undefined || val === null || String(val).trim() === "")
+              ? "No answer"
+              : (q.type === "mcq" ? q.options[val] : `${escapeHtml(val)} ${q.unitLabel}`);
+            const corrText = q.type === "mcq" ? q.options[q.correctIndex] : `${q.answer} ${q.unitLabel}`;
+            return `<article class="card" style="border-color:${ok ? "var(--ok-border)" : "var(--err-border)"};">
+              <div class="card-header" style="margin-bottom:12px;">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <span class="badge ${ok ? "badge-ok" : "badge-err"}">Q${i + 1}: ${ok ? "Correct" : "Incorrect"}</span>
+                  <span class="badge badge-${q.unit}">${u.short}</span>
+                  <span class="badge badge-${q.difficulty}">${df.label}</span>
+                </div>
+                <span style="font-size:0.78rem;color:var(--text-soft);">${q.subtopic}</span>
+              </div>
+              <div style="font-size:0.96rem;margin-bottom:10px;">${q.prompt}</div>
+              ${q.svg || ""}
+              <div class="grid-2" style="margin:12px 0;font-size:0.85rem;">
+                <div style="padding:10px 12px;border-radius:10px;background:${ok ? "var(--ok-bg)" : "var(--err-bg)"};color:${ok ? "var(--ok-text)" : "var(--err-text)"};">
+                  <div class="kicker" style="color:inherit;opacity:0.8;">Your Answer</div>
+                  <div>${userText}</div>
+                </div>
+                <div style="padding:10px 12px;border-radius:10px;background:var(--surface-alt);border:1px solid var(--border);">
+                  <div class="kicker">Correct Answer</div>
+                  <div><strong>${corrText}</strong></div>
+                </div>
+              </div>
+              ${this.renderSteps(q.steps)}
+            </article>`;
+          }).join("")}
+        `;
+      },
+
+      renderPractice() {
+        const p = this.practice;
+        const q = p.currentQuestion;
+        const u = UNIT_MAP[q.unit], df = DIFF_MAP[q.difficulty];
+        return `
+          <div style="max-width:780px;margin:0 auto;">
+            <div class="banner banner-neutral">
+              <strong>Topic Practice Mode</strong>
+              <span>Session: <strong>${p.sessionCorrect} / ${p.sessionAttempted}</strong> correct</span>
+            </div>
+
+            <section class="card">
+              <div class="card-header">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <span class="badge badge-${q.unit}">${u.name}</span>
+                  <span class="badge badge-${q.difficulty}">${df.level}: ${df.label}</span>
+                  <span style="font-size:0.78rem;color:var(--text-soft);">${q.subtopic}</span>
+                </div>
+                ${!p.checked ? `<button class="btn btn-warn btn-sm" onclick="app.togglePracticeHint()">${p.showHint ? "Hide Hint" : "Show Hint"}</button>` : ""}
+              </div>
+
+              <div style="font-size:1.04rem;line-height:1.6;margin-bottom:14px;">${q.prompt}</div>
+              ${q.svg || ""}
+
+              ${p.showHint && !p.checked ? `<div class="banner banner-warn" style="margin-top:12px;"><span><strong>Hint:</strong> ${q.hint}</span></div>` : ""}
+
+              <div style="margin-top:18px;">
+                ${q.type === "mcq"
+                  ? q.options.map((opt, oi) => {
+                      let cls = "opt-btn";
+                      if (p.checked) {
+                        if (oi === q.correctIndex) cls += " correct";
+                        else if (oi === p.userAnswer) cls += " wrong";
+                      } else if (p.userAnswer === oi) {
+                        cls += " selected";
+                      }
+                      return `<button class="${cls}" ${p.checked ? "disabled" : ""} onclick="app.setPracticeAnswer(${oi})">
+                        <span class="opt-letter">${String.fromCharCode(65 + oi)}</span>
+                        <span>${opt}</span>
+                      </button>`;
+                    }).join("")
+                  : `<div>
+                      <label class="kicker" style="display:block;margin-bottom:6px;">Your Numerical Answer</label>
+                      <div class="num-input-row">
+                        <input id="practice-num-input" type="text" inputmode="decimal" class="text-input" ${p.checked ? "disabled" : ""} value="${escapeHtml(p.userAnswer ?? "")}" onkeydown="if(event.key==='Enter') app.checkPracticeAnswer()" placeholder="e.g. 12.5" />
+                        <span class="unit-tag">${q.unitLabel}</span>
+                      </div>
+                      <div style="font-size:0.76rem;color:var(--text-soft);margin-top:6px;">Round to 2 decimal places (2% tolerance accepted).</div>
+                    </div>`
+                }
+                ${p.inputError ? `<div class="inline-err">${escapeHtml(p.inputError)}</div>` : ""}
+              </div>
+
+              ${p.checked ? `
+                <div class="banner ${p.isCorrect ? "banner-ok" : "banner-err"}" style="margin-top:18px;margin-bottom:0;">
+                  <strong>${p.isCorrect ? "Correct!" : `Not quite — the correct answer is ${q.type === "mcq" ? q.options[q.correctIndex] : q.answer + " " + q.unitLabel}.`}</strong>
+                </div>
+                ${this.renderSteps(q.steps)}
+              ` : ""}
+
+              <div style="margin-top:24px;padding-top:16px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;">
+                ${!p.checked
+                  ? `<button class="btn btn-primary" onclick="app.checkPracticeAnswer()">Check Answer</button>`
+                  : `<button class="btn btn-dark" onclick="app.nextPracticeQuestion()">Next Question &rarr;</button>`
+                }
+              </div>
+            </section>
+          </div>
+        `;
+      }
+    };
+
+    /*************************************************************************
+     * GLOBAL ERROR HANDLERS & INITIALIZATION
+     *************************************************************************/
+    window.onerror = function (msg) {
+      app.showGlobalError("Recovered from a runtime error: " + String(msg));
+      return true;
+    };
+    window.onunhandledrejection = function () {
+      app.showGlobalError("A background request failed. Your local progress is safe.");
+    };
+    window.onload = function () {
+      try {
+        app.init();
+      } catch (e) {
+        app.showGlobalError("Initialization error. Click Return Home to reset the view.");
+      }
+    };
+  </script>
+</body>
+</html>
