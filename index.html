@@ -840,6 +840,12 @@
       const s = Math.max(0, Math.floor(Number(sec) || 0));
       return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
     };
+    // h:mm:ss for Google Sheets — "25:10" would be parsed as 25 hours 10 minutes.
+    const formatDurationHMS = (sec) => {
+      const s = Math.max(0, Math.floor(Number(sec) || 0));
+      const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+      return `${h}:${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+    };
 
     /*************************************************************************
      * CANONICAL CURRICULUM: 4 UNITS x 4 SUBTOPICS = 16 SUBTOPICS
@@ -2813,7 +2819,7 @@
             type: "Test Sync",
             score: "12/12",
             percentage: "100%",
-            timeSpent: "00:00",
+            timeSpent: "0:00:00",
             unitBreakdown: "Kinematics: 3/3; Forces & Dynamics: 3/3; Work, Energy & Power: 3/3; Electricity & Magnetism: 3/3",
             difficultyBreakdown: "Foundational: 4/4; Standard: 4/4; Challenge: 4/4",
             missedQuestions: "None",
@@ -2856,7 +2862,7 @@
           type: "30-Min Quiz",
           score: `${score}/${total}`,
           percentage: `${percentage}%`,
-          timeSpent: formatTime(this.quiz.timeElapsed),
+          timeSpent: formatDurationHMS(this.quiz.timeElapsed),
           unitBreakdown: unitStr,
           difficultyBreakdown: diffStr,
           missedQuestions: missedList.length ? missedList.join(" | ") : "None",
