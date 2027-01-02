@@ -2775,12 +2775,30 @@
           let updated = false;
 
           if (data && data.units && typeof data.units === "object") {
+            const mergedUnits = {};
+            const normalizeUnitId = (rawKey) => {
+              const k = String(rawKey).trim();
+              if (UNIT_MAP[k]) return k;
+              const low = k.toLowerCase();
+              if (UNIT_LABEL_TO_ID[low]) return UNIT_LABEL_TO_ID[low];
+              // Fallback if an older Apps Script regex splits "Work, Energy & Power" at the comma
+              if (low === "energy & power" || low.includes("energy")) return "energy";
+              if (low.includes("kinematics")) return "kinematics";
+              if (low.includes("forces")) return "forces";
+              if (low.includes("electricity") || low.includes("magnetism") || low === "em") return "em";
+              return null;
+            };
             for (const [rawKey, u] of Object.entries(data.units)) {
-              const uid = UNIT_MAP[rawKey] ? rawKey : UNIT_LABEL_TO_ID[String(rawKey).trim().toLowerCase()];
+              const uid = normalizeUnitId(rawKey);
               if (uid && u && typeof u.total === "number" && typeof u.correct === "number") {
-                this.stats.units[uid] = { attempted: Math.max(0, u.total), correct: Math.max(0, u.correct) };
-                if (u.total > 0) updated = true;
+                if (!mergedUnits[uid]) mergedUnits[uid] = { attempted: 0, correct: 0 };
+                mergedUnits[uid].attempted += Math.max(0, u.total);
+                mergedUnits[uid].correct += Math.max(0, u.correct);
               }
+            }
+            for (const [uid, counts] of Object.entries(mergedUnits)) {
+              this.stats.units[uid] = counts;
+              if (counts.attempted > 0) updated = true;
             }
           }
           if (data && data.subtopics && typeof data.subtopics === "object") {
